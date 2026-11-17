@@ -188,20 +188,17 @@
                     <mat-header-cell *matHeaderCellDef mat-sort-header> Site Name </mat-header-cell>
                     <mat-cell *matCellDef="let row" data-label="Site Name"> {{row.sitename}} </mat-cell>
                   </ng-container>
-                  <!-- Site Type -->
-                  <ng-container matColumnDef="internet_down">
-                    <mat-header-cell *matHeaderCellDef mat-sort-header> Internet Down </mat-header-cell>
-                    <mat-cell *matCellDef="let row" data-label="Internet Down"> {{row.internet_down}} </mat-cell>
+                  <ng-container matColumnDef="gateway_alarms">
+                    <mat-header-cell *matHeaderCellDef mat-sort-header> Gateway / Meter </mat-header-cell>
+                    <mat-cell *matCellDef="let row" data-label="Gateway / Meter"> {{row.gateway_alarms}} </mat-cell>
                   </ng-container>
-                  <!-- Site Type -->
-                  <ng-container matColumnDef="light_faulty">
-                    <mat-header-cell *matHeaderCellDef mat-sort-header> Light Damage</mat-header-cell>
-                    <mat-cell *matCellDef="let row" data-label="Light Damage"> {{row.light_faulty}} </mat-cell>
+                  <ng-container matColumnDef="consumption_alarms">
+                    <mat-header-cell *matHeaderCellDef mat-sort-header> Consumption </mat-header-cell>
+                    <mat-cell *matCellDef="let row" data-label="Consumption"> {{row.consumption_alarms}} </mat-cell>
                   </ng-container>
-                  <!-- Site Type -->
-                  <ng-container matColumnDef="high_consump">
-                    <mat-header-cell *matHeaderCellDef mat-sort-header> High Consumption </mat-header-cell>
-                    <mat-cell *matCellDef="let row" data-label="High Consumption"> {{row.high_consump}} </mat-cell>
+                  <ng-container matColumnDef="power_alarms">
+                    <mat-header-cell *matHeaderCellDef mat-sort-header> Power / DG </mat-header-cell>
+                    <mat-cell *matCellDef="let row" data-label="Power / DG"> {{row.power_alarms}} </mat-cell>
                   </ng-container>
                   <ng-container matColumnDef="totalalarms">
                     <mat-header-cell *matHeaderCellDef mat-sort-header> Total Alarms </mat-header-cell>

@@ -39,7 +39,7 @@
 
           <div class="box-number text-faded">{{energyConsumed}} kWh
              <br> 
-            <span style=font-size:medium id="sparklineA">from {{date}}</span>
+            <span style=font-size:medium id="sparklineA">from {{periodStart | date:'dd MMM yyyy'}}</span>
             <br>
             <span style=font-size:small id="sparklineA">To Till Date</span>
           </div>
@@ -59,7 +59,7 @@
           <div class="box-heading text-faded">Energy Saved</div>
           <div class="box-number text-faded">{{energySaved}} kWh
             <br> 
-            <span style=font-size:medium id="sparklineA">from {{date}}</span> 
+            <span style=font-size:medium id="sparklineA">from {{periodStart | date:'dd MMM yyyy'}}</span> 
             <br>
             <span style=font-size:small id="sparklineA">To Till Date</span>
           </div>
@@ -80,7 +80,7 @@
 
           <div class="box-number text-faded">{{percentageSaved}} %
             <br>
-            <span style=font-size:medium id="sparklineA">from {{date}}</span>
+            <span style=font-size:medium id="sparklineA">from {{periodStart | date:'dd MMM yyyy'}}</span>
             <br>
             <span style=font-size:small id="sparklineA">To Till Date</span>
 

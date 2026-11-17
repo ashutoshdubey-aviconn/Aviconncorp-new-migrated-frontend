@@ -104,6 +104,8 @@ export class SuperAdminComponent {
   selected = '0';
   selected_task = '0';
   date = new UntypedFormControl(new Date());
+  /** The snapshot tiles cover the current month (server default when no dates are sent). */
+  periodStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   serializedDate = new UntypedFormControl((new Date()).toISOString());
 
   applyFilter(filterValue: string) {

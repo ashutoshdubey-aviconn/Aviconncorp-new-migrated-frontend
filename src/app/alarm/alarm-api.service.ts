@@ -23,8 +23,27 @@ export interface SiteAlarmList {
   total_alarm: number;
   high_priority: number;
   medium_priority: number;
+  /** Number of open alarms (each counted once; total_alarm adds their repeats). */
   active_alarms: number;
   data: AlarmTypeSummary[];
+}
+
+// ---- /api/alarmListOnCustomerPage/ and /api/getCustAlarmGraph/ -------------
+
+/** Open alarms of one of the customer's sites. */
+export interface CustomerSiteAlarms {
+  site_id: number;
+  site_name: string;
+  /** Alarm name (e.g. "Gateway Disconnected") -> number of open alarms. */
+  alarms: Record<string, number>;
+  total_alarm_count: number;
+  site_type: string;
+}
+
+/** Customer page chart: one column series per alarm type. */
+export interface CustomerAlarmGraph {
+  Data: { name: string; data: number[]; type: string }[];
+  alarm_name_list: string[];
 }
 
 // ---- /api/alarmListDetail/ -------------------------------------------------
@@ -197,6 +216,18 @@ export class AlarmApiService {
     return this.http
       .post<{ data: SiteAlarmDetail[] }>(this.baseUrl + 'alarmListDetail/', { siteId, alarm_type: alarmType }, this.authOptions())
       .pipe(map(r => r?.data ?? []));
+  }
+
+  /** Customer page: open alarms per site of a customer (customer user id). */
+  customerSiteAlarms(customerId: number): Observable<CustomerSiteAlarms[]> {
+    return this.http
+      .post<{ data: CustomerSiteAlarms[] }>(this.baseUrl + 'alarmListOnCustomerPage/', { id: customerId }, this.authOptions())
+      .pipe(map(r => r?.data ?? []));
+  }
+
+  /** Customer page chart: open alarms per type over the customer's sites. */
+  customerAlarmGraph(customerId: number): Observable<CustomerAlarmGraph> {
+    return this.http.post<CustomerAlarmGraph>(this.baseUrl + 'getCustAlarmGraph/', { id: customerId }, this.authOptions());
   }
 
   /** Super admin: active issues of every live site (last 30 days), grouped by customer. */

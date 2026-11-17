@@ -3,7 +3,8 @@ import { CustomerDetailsModel } from './../models/user';
 
 import { UserService } from './../services/user.service';
 import { DataService } from './../services/data.service';
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { Component, OnInit, ViewChild, inject } from '@angular/core';
+import { AlarmApiService, CustomerSiteAlarms } from '../alarm/alarm-api.service';
 
 import { MatTableModule } from '@angular/material/table';
 import { MatPaginatorModule } from '@angular/material/paginator';
@@ -68,6 +69,7 @@ export class CustomerDashboardComponent {
     this.getCustomerSiteLists();
     this.getAlarmGraph();
     this.getCustAllSiteSnapshot();
+    this.getCustomerAlarms();  // fills the Alarms tile (and the table it opens)
     //here is implementation of breadceumb...
     if (this.user_type == '1') {
       this.super_admin_home = true
@@ -83,7 +85,8 @@ export class CustomerDashboardComponent {
 
 
   displayedColumns = ['siteid', 'sitename', 'sitetype', 'siteaddr', 'sitemanager', 'contact'];
-  displayedColumns1 = ['siteid', 'site_name', 'internet_down', 'light_faulty', 'high_consump', 'totalalarms'];
+  displayedColumns1 = ['siteid', 'site_name', 'gateway_alarms', 'consumption_alarms', 'power_alarms', 'totalalarms'];
+  private readonly alarmApi = inject(AlarmApiService);
 
   @ViewChild(MatPaginator) paginator: MatPaginator;
   @ViewChild(MatSort) sort: MatSort;
@@ -120,7 +123,8 @@ export class CustomerDashboardComponent {
     } else {
       this.data1 = { "id": this.user_id }
     }
-    this.userService.getCustAlarmGraphData(this.data1).subscribe(
+    // Alarm endpoints live on the alarm server (environment.alarmApiUrl).
+    this.alarmApi.customerAlarmGraph(this.data1.id).subscribe(
       response => {
 
         // highcharts = Highcharts;
@@ -289,7 +293,6 @@ export class CustomerDashboardComponent {
     this.userService.getCustomerSnapshot(this.data1).subscribe(
       response => {
         console.log('Here is data for customer snapshot ', response);
-        this.Custalarms = response['alarms'];
         this.CustenergyConsumed = response['energy_consumed'];
         this.CustsavedEnergy = response['saved_energy'];
         this.CustpercentageSaved = response['percentage_saved']
@@ -387,55 +390,20 @@ export class CustomerDashboardComponent {
     } else {
       this.data1 = { "id": this.user_id }
     }
-    this.userService.getAlarmsOnCustomerPage(this.data1).subscribe(
-      response => {
-        console.log("response data of alarms $$$$$$$$: ", response["data"])
-        let data = [];
-        for (let i = 0; i <= response['data'].length - 1; i++) {
-          let res = response['data'][i]
-          let site_id = res['site_id'];
-          let site_name = res['site_name'];
-          let total_alarm_count = res['total_alarm_count'];
-          let alarms = res["alarms"]
-          let site_type = res['site_type']
-          console.log("alarms ##### ", alarms)
-          let internet_down = alarms["Internet_Gone"];
-          if (internet_down == undefined) {
-            internet_down = '0'
-          } else {
-            internet_down = alarms["Internet_Gone"];
-          }
-          let light_damaged = alarms["Light_Damaged"];
-          if (light_damaged == undefined) {
-            light_damaged = '0';
-          }
-          else {
-            light_damaged = alarms["Light_Damaged"];
-          }
-
-          let high_consumption = alarms["High_Consumption"]
-          if (high_consumption == undefined) {
-            high_consumption = '0'
-          }
-          else {
-            high_consumption = alarms["High_Consumption"]
-          }
-
-
-
-          data.push({
-            "siteid": site_id,
-            "sitename": site_name,
-            "internet_down": internet_down,
-            "light_faulty": light_damaged,
-            "high_consump": high_consumption,
-            "totalalarms": total_alarm_count,
-            "sitetype": site_type,
-          })
-        }
+    // Open alarms per site from the alarm server; the Alarms tile is their total.
+    this.alarmApi.customerSiteAlarms(this.data1.id).subscribe(
+      sites => {
+        const data = sites.map(site => ({
+          "siteid": site.site_id,
+          "sitename": site.site_name,
+          "gateway_alarms": countGroup(site, GATEWAY_ALARMS),
+          "consumption_alarms": countGroup(site, CONSUMPTION_ALARMS),
+          "power_alarms": site.total_alarm_count - countGroup(site, GATEWAY_ALARMS) - countGroup(site, CONSUMPTION_ALARMS),
+          "totalalarms": site.total_alarm_count,
+          "sitetype": site.site_type,
+        }));
+        this.Custalarms = data.reduce((sum, row) => sum + row.totalalarms, 0);
         this.dataSource1 = new MatTableDataSource(data);
-        console.log(data);
-        console.log('This is alarm data source' + ": " + data);
         this.dataSource1.paginator = this.paginator;
         this.dataSource1.sort = this.sort;
 
@@ -455,4 +423,13 @@ export interface UserData {
   avgsaving: string;
   min: string;
   max: string;
+}
+
+/** Alarm names (as the alarm server returns them) per column of the customer alarm table. */
+const GATEWAY_ALARMS = ['Gateway Disconnected', 'Gateway Service / Modbus Issue', 'Gateway Overheat', 'Meter Disconnected'];
+const CONSUMPTION_ALARMS = ['High Consumption', 'Low Consumption', 'Meter Reading Issue', 'Bypassed',
+  'Operation Hours Increased', 'Consumption Spike'];
+
+function countGroup(site: CustomerSiteAlarms, names: string[]): number {
+  return names.reduce((sum, name) => sum + (site.alarms?.[name] ?? 0), 0);
 }

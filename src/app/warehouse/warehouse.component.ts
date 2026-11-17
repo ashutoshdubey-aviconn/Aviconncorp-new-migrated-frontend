@@ -7,7 +7,8 @@ import { LoginComponent } from './../login/login.component';
 // import {LightsDataComponent} from './lights-data/lights-data.component';
 
 import { UserService } from './../services/user.service';
-import { AfterViewInit, Component, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, OnInit, ViewChild, inject } from '@angular/core';
+import { AlarmApiService } from '../alarm/alarm-api.service';
 
 import { ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { MatTableModule } from '@angular/material/table';
@@ -261,14 +262,20 @@ export class WarehouseComponent implements OnInit {
   }
 
   displayedColumns1 = ['alarm_type', 'object_type', 'alarm_priority', 'created_date'];
+  private readonly alarmApi = inject(AlarmApiService);
 
 
   //Here is define function for getting site snapshot(energy-saved, saved% etc)
   getSiteSnapshot() {
+    // Alarms tile: open alarms of the site from the alarm server (the same
+    // source as the site alarm panel), not from the energy snapshot.
+    this.alarmApi.siteAlarmList(Number(this.siteId)).subscribe({
+      next: summary => this.alarms = summary?.active_alarms ?? 0,
+      error: () => this.alarms = '-',
+    });
     let data = { "site_id": this.siteId, "user_type": this.user_type }
     this.UserService.getSiteSnapshot(data).subscribe(
       response => {
-        this.alarms = response['alarms'];
         this.energyConsumed = response['energy_consumed'];
         this.savedEnergy = response['saved_energy'];
         this.percentageSaved = response['percentage_saved']
