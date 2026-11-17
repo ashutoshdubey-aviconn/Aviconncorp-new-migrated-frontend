@@ -88,8 +88,20 @@ export class CustomerDashboardComponent {
   displayedColumns1 = ['siteid', 'site_name', 'gateway_alarms', 'consumption_alarms', 'power_alarms', 'totalalarms'];
   private readonly alarmApi = inject(AlarmApiService);
 
-  @ViewChild(MatPaginator) paginator: MatPaginator;
-  @ViewChild(MatSort) sort: MatSort;
+  // Each table has its own paginator / sort: the alarm table (shown on the
+  // Alarms tile) used to take the site table's, hiding sites after the first page.
+  @ViewChild('sitePaginator') paginator: MatPaginator;
+  @ViewChild('siteSort') sort: MatSort;
+  private alarmPaginatorRef?: MatPaginator;
+  private alarmSortRef?: MatSort;
+  @ViewChild('alarmPaginator') set alarmPaginator(p: MatPaginator | undefined) {
+    this.alarmPaginatorRef = p;
+    if (p && this.dataSource1) this.dataSource1.paginator = p;
+  }
+  @ViewChild('alarmSort') set alarmSort(s: MatSort | undefined) {
+    this.alarmSortRef = s;
+    if (s && this.dataSource1) this.dataSource1.sort = s;
+  }
 
   applyFilter(filterValue: string) {
     filterValue = filterValue.trim(); // Remove whitespace
@@ -404,8 +416,8 @@ export class CustomerDashboardComponent {
         }));
         this.Custalarms = data.reduce((sum, row) => sum + row.totalalarms, 0);
         this.dataSource1 = new MatTableDataSource(data);
-        this.dataSource1.paginator = this.paginator;
-        this.dataSource1.sort = this.sort;
+        if (this.alarmPaginatorRef) this.dataSource1.paginator = this.alarmPaginatorRef;
+        if (this.alarmSortRef) this.dataSource1.sort = this.alarmSortRef;
 
       },
       error => { }
