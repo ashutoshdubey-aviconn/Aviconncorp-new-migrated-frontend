@@ -5,6 +5,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import {
   AlarmApiService,
   AlarmTypeSummary,
+  CONSUMPTION_SPIKE_ALARM_TYPE,
   METER_DISCONNECT_ALARM_TYPE,
   MeterDisconnection,
   SiteAlarmDetail,
@@ -39,6 +40,10 @@ export class AlarmComponent implements OnInit {
   readonly siteId = input.required<number>();
   readonly siteName = input<string | null>(null);
   readonly closed = output<void>();
+  /** Super Admin: show "Spread…" on Consumption Spike catch-up rows. */
+  readonly canSpread = input(false);
+  /** Day (YYYY-MM-DD) of a Consumption Spike row whose catch-up should be spread. */
+  readonly spread = output<string>();
 
   readonly state = signal<LoadState>('loading');
   readonly summary = signal<SiteAlarmList | null>(null);
@@ -47,6 +52,17 @@ export class AlarmComponent implements OnInit {
 
   readonly apiDate = apiDate;
   readonly meterAlarmType = METER_DISCONNECT_ALARM_TYPE;
+  readonly spikeAlarmType = CONSUMPTION_SPIKE_ALARM_TYPE;
+
+  /** A Consumption Spike row caused by a catch-up hour (its text says "catch-up"). */
+  isCatchUp(row: SiteAlarmDetail): boolean {
+    return /catch-up/i.test(row.issue || '');
+  }
+
+  /** The spike's day: the alarm's created time is the start of its day. */
+  dayOf(row: SiteAlarmDetail): string {
+    return (apiDate(row.created) || '').slice(0, 10);
+  }
 
   ngOnInit(): void {
     this.load();

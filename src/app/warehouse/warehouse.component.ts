@@ -26,6 +26,7 @@ import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatListModule } from '@angular/material/list';
 import { AlarmComponent } from '../alarm/alarm.component';
+import { CatchUpSpreadComponent } from '../alarm/catch-up-spread.component';
 import { HighchartsStandaloneComponent } from '../highcharts/highcharts-standalone.component';
 import { SHARED_MAT_MODULES } from '../shared/material-imports';
 import { MatTableDataSource, MatTable } from '@angular/material/table';
@@ -62,7 +63,7 @@ export interface KeyValueIf {
   templateUrl: './warehouse.component.html',
   styleUrls: ['./warehouse.component.css'],
   standalone: true,
-  imports: [ReactiveFormsModule, FormsModule, MatTableModule, MatPaginatorModule, MatSortModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDatepickerModule, MatNativeDateModule, MatButtonModule, MatIconModule, MatMenuModule, MatSidenavModule, MatToolbarModule, MatListModule, HighchartsStandaloneComponent, AlarmComponent, ...SHARED_MAT_MODULES]
+  imports: [ReactiveFormsModule, FormsModule, MatTableModule, MatPaginatorModule, MatSortModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDatepickerModule, MatNativeDateModule, MatButtonModule, MatIconModule, MatMenuModule, MatSidenavModule, MatToolbarModule, MatListModule, HighchartsStandaloneComponent, AlarmComponent, CatchUpSpreadComponent, ...SHARED_MAT_MODULES]
 })
 
 
@@ -295,6 +296,19 @@ export class WarehouseComponent implements OnInit {
       response => {
       });
   }
+  /** Catch-up spread panel (Super Admin); ``day`` is YYYY-MM-DD (today when not given). */
+  showSpread = false;
+  spreadDay: string | null = null;
+  openSpread(day?: string) {
+    this.spreadDay = day || null;
+    // Re-create the panel so it opens on the requested day.
+    this.showSpread = false;
+    setTimeout(() => {
+      this.showSpread = true;
+      setTimeout(() => document.getElementById('catch-up-spread')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    });
+  }
+
   /** Alarms tile: show or hide the site alarm panel (alarmList/ API). */
   alarmTable() {
     this.showAlarm = !this.showAlarm;

@@ -1,0 +1,130 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { environment } from 'src/environments/environment';
+
+import { CatchUpSpreadComponent } from './catch-up-spread.component';
+import { CatchUpSpreadResult } from './alarm-api.service';
+
+const api = environment.alarmApiUrl;
+
+// Site 114, F1-Outward&Hub area, 16 Nov: 43.60 kWh at 09:00 after 37 missing hours.
+const PREVIEW: CatchUpSpreadResult = {
+  status: 200,
+  applied: false,
+  catch_ups: [
+    {
+      leg_id: '692', aisle_name: 'F1-Outward&Hub area', catch_up_at: '2026/11/16 09:00', kwh: 43.6,
+      gap_from: '2026/11/14 20:00', gap_to: '2026/11/16 08:00', missing_hours: 37, share_kwh: 1.147,
+      normal_hour_kwh: 1.2, warnings: [],
+      days: [
+        { day: '2026/11/14', before: 24, after: 28.59 },
+        { day: '2026/11/15', before: 0, after: 27.54 },
+        { day: '2026/11/16', before: 54.4, after: 22.27 },
+      ],
+    },
+    {
+      leg_id: '700', aisle_name: 'F2-Jump', catch_up_at: '2026/11/16 09:00', kwh: 3000, gap_from: '2026/11/15 09:00',
+      gap_to: '2026/11/16 08:00', missing_hours: 24, share_kwh: 120, normal_hour_kwh: 1.2,
+      warnings: ['share is still 100 x the normal hour: probably more than a catch-up (meter jump?)'], days: [],
+    },
+  ],
+  not_spreadable: [
+    { leg_id: '701', aisle_name: 'F3', at: '2026/11/16 09:00', kwh: 31.17, normal_hour_kwh: 0.9,
+      reason: "no reading in the 7 days before it: the gap's start is unknown" },
+  ],
+  applied_spreads: [],
+};
+
+describe('CatchUpSpreadComponent', () => {
+  let fixture: ComponentFixture<CatchUpSpreadComponent>;
+  let http: HttpTestingController;
+  let el: HTMLElement;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [CatchUpSpreadComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+    fixture = TestBed.createComponent(CatchUpSpreadComponent);
+    fixture.componentRef.setInput('siteId', 114);
+    fixture.componentRef.setInput('initialDay', '2026-11-16');
+    http = TestBed.inject(HttpTestingController);
+    el = fixture.nativeElement;
+    fixture.detectChanges();
+  });
+
+  afterEach(() => http.verify());
+
+  function flushPreview(body: CatchUpSpreadResult = PREVIEW) {
+    const req = http.expectOne(r => r.url === api + 'catchUpSpread/' && !r.body.apply && !r.body.undo);
+    expect(req.request.body).toEqual({ site_id: 114, day: '2026/11/16', apply: false });
+    req.flush(body);
+    fixture.detectChanges();
+  }
+
+  function click(text: string) {
+    const button = Array.from(el.querySelectorAll('button')).find(b => b.textContent?.includes(text));
+    expect(button).withContext(text).toBeTruthy();
+    button!.click();
+    fixture.detectChanges();
+  }
+
+  it('previews catch-ups, ticks those without a warning, lists the ones that cannot be spread', () => {
+    flushPreview();
+    expect(el.textContent).toContain('F1-Outward&Hub area');
+    expect(el.textContent).toContain('14 Nov 20:00 → 16 Nov 08:00');
+    expect(el.textContent).toContain('15 Nov: 0.00 → 27.54');
+    expect(el.textContent).toContain('meter jump?');
+    expect(el.textContent).toContain("the gap's start is unknown");
+    const boxes = Array.from(el.querySelectorAll<HTMLInputElement>('tbody input[type=checkbox]'));
+    expect(boxes.map(b => b.checked)).toEqual([true, false]);
+    expect(el.textContent).toContain('Spread 1 catch-up hour(s)');
+  });
+
+  it('asks before spreading, sends only the ticked aisles and shows the result', () => {
+    flushPreview();
+    click('Spread 1 catch-up hour(s)');
+    expect(el.textContent).toContain('recompute their day totals?');
+    http.expectNone(api + 'catchUpSpread/');  // nothing sent before the confirmation
+    click('Yes, spread');
+    const req = http.expectOne(r => r.body.apply === true);
+    expect(req.request.body).toEqual({ site_id: 114, day: '2026/11/16', apply: true, legs: ['692'] });
+    req.flush({ ...PREVIEW, applied: true, spreads: [{ id: 12, leg_id: '692', catch_up_at: '2026/11/16 09:00', hours: 38, share_kwh: 1.147 }] });
+    fixture.detectChanges();
+    flushPreview({
+      ...PREVIEW, catch_ups: [], not_spreadable: [],
+      applied_spreads: [{ id: 12, leg_id: '692', aisle_name: 'F1-Outward&Hub area', catch_up_at: '2026/11/16 09:00',
+        original_kwh: 43.6, gap_from: '2026/11/14 20:00', hours: 38, share_kwh: 1.147, applied_by: 'AVCadmin',
+        applied_at: '2026/11/17 12:00' }],
+    });
+    expect(el.textContent).toContain('Spread 1 catch-up hour(s) over 38 hours');
+    expect(el.textContent).toContain('Spread on this day (1)');
+    expect(el.textContent).toContain('No catch-up hour to spread');
+  });
+
+  it('undoes a spread after a confirmation', () => {
+    flushPreview({
+      ...PREVIEW, catch_ups: [],
+      applied_spreads: [{ id: 12, leg_id: '692', aisle_name: 'F1-Outward&Hub area', catch_up_at: '2026/11/16 09:00',
+        original_kwh: 43.6, gap_from: '2026/11/14 20:00', hours: 38, share_kwh: 1.147, applied_by: 'AVCadmin',
+        applied_at: '2026/11/17 12:00' }],
+    });
+    click('Undo');
+    click('Yes, undo');
+    http.expectOne(r => r.body.undo === 12).flush({ status: 200, undone: 12, estimated_hours_removed: 37 });
+    fixture.detectChanges();
+    flushPreview();
+    expect(el.textContent).toContain('back to 43.6 kWh (37 estimated hours removed)');
+  });
+
+  it('shows the server error', () => {
+    flushPreview();
+    click('Spread 1 catch-up hour(s)');
+    click('Yes, spread');
+    http.expectOne(r => r.body.apply === true).flush(
+      { status: 400, error: 'catch-up hour changed since the preview' }, { status: 400, statusText: 'Bad Request' });
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Not spread: catch-up hour changed since the preview');
+  });
+});

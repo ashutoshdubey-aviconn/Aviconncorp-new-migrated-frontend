@@ -178,8 +178,73 @@ export interface MeterDisconnectionQuery {
 
 /** Alarm type id the backend raises for meter disconnects. */
 export const METER_DISCONNECT_ALARM_TYPE = 14;
+/** Consumption Spike: meter jump or catch-up hour (backend type 17). */
+export const CONSUMPTION_SPIKE_ALARM_TYPE = 17;
 
 /** Dates are sent as YYYY/MM/DD. */
+// ---- /api/catchUpSpread/ (Super_Admin only) -------------------------------
+
+/** Day total of one aisle before / after the spread. Dates are YYYY/MM/DD. */
+export interface SpreadDay {
+  day: string;
+  before: number;
+  after: number;
+}
+
+/** A catch-up hour (first hour after a data gap carrying the gap's energy) that can be spread. */
+export interface CatchUpPreview {
+  leg_id: string;
+  aisle_name: string;
+  /** YYYY/MM/DD HH:mm */
+  catch_up_at: string;
+  kwh: number;
+  gap_from: string;
+  gap_to: string;
+  missing_hours: number;
+  share_kwh: number;
+  normal_hour_kwh: number;
+  days: SpreadDay[];
+  warnings: string[];
+}
+
+export interface NotSpreadable {
+  leg_id: string;
+  aisle_name: string;
+  at: string;
+  kwh: number;
+  normal_hour_kwh: number;
+  reason: string;
+}
+
+/** A spread already applied for the day (not undone). */
+export interface AppliedSpread {
+  id: number;
+  leg_id: string;
+  aisle_name: string;
+  catch_up_at: string;
+  original_kwh: number;
+  gap_from: string;
+  hours: number;
+  share_kwh: number;
+  applied_by: string;
+  applied_at: string;
+}
+
+export interface CatchUpSpreadResult {
+  status: number;
+  applied: boolean;
+  catch_ups: CatchUpPreview[];
+  not_spreadable: NotSpreadable[];
+  applied_spreads: AppliedSpread[];
+  spreads?: { id: number; leg_id: string; catch_up_at: string; hours: number; share_kwh: number }[];
+}
+
+export interface CatchUpUndoResult {
+  status: number;
+  undone: number;
+  estimated_hours_removed: number;
+}
+
 export function toApiDate(d: Date): string {
   const p = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}/${p(d.getMonth() + 1)}/${p(d.getDate())}`;
@@ -228,6 +293,22 @@ export class AlarmApiService {
   /** Customer page chart: open alarms per type over the customer's sites. */
   customerAlarmGraph(customerId: number): Observable<CustomerAlarmGraph> {
     return this.http.post<CustomerAlarmGraph>(this.baseUrl + 'getCustAlarmGraph/', { id: customerId }, this.authOptions());
+  }
+
+  /**
+   * Catch-up spread (Super_Admin): preview the catch-up hours of a site on a day,
+   * or spread them when ``apply`` is true (``legs`` limits it to those aisles).
+   * Errors come back as HTTP 400 with ``{error}``.
+   */
+  catchUpSpread(siteId: number, day: Date, legs?: string[], apply = false): Observable<CatchUpSpreadResult> {
+    const body: Record<string, unknown> = { site_id: siteId, day: toApiDate(day), apply };
+    if (legs?.length) body['legs'] = legs;
+    return this.http.post<CatchUpSpreadResult>(this.baseUrl + 'catchUpSpread/', body, this.authOptions());
+  }
+
+  /** Undo an applied spread (restores the catch-up hour, removes the estimated hours). */
+  undoCatchUpSpread(spreadId: number): Observable<CatchUpUndoResult> {
+    return this.http.post<CatchUpUndoResult>(this.baseUrl + 'catchUpSpread/', { undo: spreadId }, this.authOptions());
   }
 
   /** Super admin: active issues of every live site (last 30 days), grouped by customer. */

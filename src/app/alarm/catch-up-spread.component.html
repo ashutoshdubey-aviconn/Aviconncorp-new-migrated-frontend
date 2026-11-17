@@ -1,0 +1,164 @@
+<section class="alarm-panel" aria-labelledby="catch-up-title">
+  <header class="alarm-header">
+    <h2 id="catch-up-title"><i class="fa fa-random" aria-hidden="true"></i> Spread catch-up
+      @if (siteName()) { <span class="site">· {{ siteName() }}</span> }
+    </h2>
+    <div class="actions">
+      <button type="button" class="icon-btn" (click)="preview()" aria-label="Refresh preview" title="Refresh">
+        <i class="fa fa-refresh" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="icon-btn" (click)="closed.emit()" aria-label="Close spread catch-up" title="Close">
+        <i class="fa fa-times" aria-hidden="true"></i>
+      </button>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <label for="spread-day">Day</label>
+    <input id="spread-day" type="date" [value]="day()" [max]="today" (change)="setDay($any($event.target).value)">
+    <p class="hint">
+      When a gateway stores nothing for a while, its first hour back carries the whole gap's energy.
+      Spreading shares that energy evenly over the missing hours (marked as estimated) and recomputes the day totals.
+      Total energy is unchanged; a spread can be undone.
+    </p>
+  </div>
+
+  @if (message(); as m) {
+    <div class="message" role="status">{{ m }}</div>
+  }
+
+  @switch (state()) {
+    @case ('loading') {
+      <div class="state" role="status"><mat-spinner diameter="28"></mat-spinner> Looking for catch-up hours…</div>
+    }
+    @case ('error') {
+      <div class="state error" role="alert">
+        Couldn't load the preview: {{ error() }}
+        <button type="button" class="link-btn" (click)="preview()">Try again</button>
+      </div>
+    }
+    @case ('ready') {
+      @if (catchUps().length) {
+        <h3 class="sub">Catch-up hours that can be spread ({{ catchUps().length }})</h3>
+        <div class="table-scroll">
+          <table class="grid">
+            <thead>
+              <tr>
+                <th scope="col">
+                  <input type="checkbox" aria-label="Select all" [checked]="selectedCount() === catchUps().length"
+                         (change)="toggleAll()">
+                </th>
+                <th scope="col">Aisle</th>
+                <th scope="col">Catch-up hour</th>
+                <th scope="col" class="num">kWh</th>
+                <th scope="col">Gap (no data)</th>
+                <th scope="col" class="num">Hours</th>
+                <th scope="col" class="num">kWh / hour after</th>
+                <th scope="col" class="num">Normal hour</th>
+                <th scope="col">Day totals (kWh) before → after</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of catchUps(); track c.leg_id + c.catch_up_at) {
+                <tr [class.warn]="c.warnings.length">
+                  <td>
+                    <input type="checkbox" [attr.aria-label]="'Spread ' + c.aisle_name"
+                           [checked]="selected().has(c.leg_id)" (change)="toggle(c)">
+                  </td>
+                  <td data-label="Aisle">{{ c.aisle_name }}
+                    @for (w of c.warnings; track w) { <div class="warning"><i class="fa fa-exclamation-triangle" aria-hidden="true"></i> {{ w }}</div> }
+                  </td>
+                  <td data-label="Catch-up hour">{{ shortDate(c.catch_up_at) }}</td>
+                  <td data-label="kWh" class="num">{{ c.kwh | number:'1.2-2' }}</td>
+                  <td data-label="Gap">{{ shortDate(c.gap_from) }} → {{ shortDate(c.gap_to) }}</td>
+                  <td data-label="Hours" class="num">{{ c.missing_hours + 1 }}</td>
+                  <td data-label="kWh / hour after" class="num">{{ c.share_kwh | number:'1.3-3' }}</td>
+                  <td data-label="Normal hour" class="num">{{ c.normal_hour_kwh | number:'1.3-3' }}</td>
+                  <td data-label="Day totals">
+                    @for (d of c.days; track d.day) {
+                      <div class="day">{{ shortDate(d.day) }}: {{ d.before | number:'1.2-2' }} → <b>{{ d.after | number:'1.2-2' }}</b></div>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="apply-bar">
+          @if (!confirmApply()) {
+            <button type="button" class="primary-btn" [disabled]="!selectedCount() || busy()" (click)="confirmApply.set(true)">
+              Spread {{ selectedCount() }} catch-up hour(s)…
+            </button>
+          } @else {
+            <span class="confirm-text">Spread {{ selectedCount() }} catch-up hour(s) and recompute their day totals?</span>
+            <button type="button" class="primary-btn" [disabled]="busy()" (click)="apply()">
+              @if (busy()) { Spreading… } @else { Yes, spread }
+            </button>
+            <button type="button" class="link-btn" [disabled]="busy()" (click)="confirmApply.set(false)">Cancel</button>
+          }
+        </div>
+      } @else {
+        <div class="state empty" role="status">
+          <i class="fa fa-check-circle" aria-hidden="true"></i> No catch-up hour to spread on this day.
+        </div>
+      }
+
+      @if (notSpreadable().length) {
+        <h3 class="sub">Big first hours that cannot be spread ({{ notSpreadable().length }})</h3>
+        <div class="table-scroll">
+          <table class="grid muted">
+            <thead>
+              <tr><th scope="col">Aisle</th><th scope="col">Hour</th><th scope="col" class="num">kWh</th>
+                  <th scope="col" class="num">Normal hour</th><th scope="col">Why</th></tr>
+            </thead>
+            <tbody>
+              @for (n of notSpreadable(); track n.leg_id + n.at) {
+                <tr>
+                  <td data-label="Aisle">{{ n.aisle_name }}</td>
+                  <td data-label="Hour">{{ shortDate(n.at) }}</td>
+                  <td data-label="kWh" class="num">{{ n.kwh | number:'1.2-2' }}</td>
+                  <td data-label="Normal hour" class="num">{{ n.normal_hour_kwh | number:'1.3-3' }}</td>
+                  <td data-label="Why">{{ n.reason }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      @if (applied().length) {
+        <h3 class="sub">Spread on this day ({{ applied().length }})</h3>
+        <div class="table-scroll">
+          <table class="grid">
+            <thead>
+              <tr><th scope="col">Aisle</th><th scope="col">Catch-up hour</th><th scope="col" class="num">Was kWh</th>
+                  <th scope="col">Spread from</th><th scope="col" class="num">Hours</th><th scope="col" class="num">kWh / hour</th>
+                  <th scope="col">By</th><th scope="col"></th></tr>
+            </thead>
+            <tbody>
+              @for (s of applied(); track s.id) {
+                <tr>
+                  <td data-label="Aisle">{{ s.aisle_name }}</td>
+                  <td data-label="Catch-up hour">{{ shortDate(s.catch_up_at) }}</td>
+                  <td data-label="Was kWh" class="num">{{ s.original_kwh | number:'1.2-2' }}</td>
+                  <td data-label="Spread from">{{ shortDate(s.gap_from) }}</td>
+                  <td data-label="Hours" class="num">{{ s.hours }}</td>
+                  <td data-label="kWh / hour" class="num">{{ s.share_kwh | number:'1.3-3' }}</td>
+                  <td data-label="By">{{ s.applied_by || '—' }} · {{ shortDate(s.applied_at) }}</td>
+                  <td>
+                    @if (confirmUndo() === s.id) {
+                      <button type="button" class="primary-btn small" [disabled]="busy()" (click)="undo(s)">Yes, undo</button>
+                      <button type="button" class="link-btn" [disabled]="busy()" (click)="confirmUndo.set(null)">Cancel</button>
+                    } @else {
+                      <button type="button" class="link-btn" [disabled]="busy()" (click)="confirmUndo.set(s.id)">Undo</button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  }
+</section>

@@ -70,6 +70,7 @@
                               <th scope="col" class="num">Occurrences</th>
                               <th scope="col">First seen</th>
                               <th scope="col">Last seen</th>
+                              @if (canSpread() && t.alarm_type === spikeAlarmType) { <th scope="col"></th> }
                             </tr>
                           </thead>
                           <tbody>
@@ -81,6 +82,14 @@
                                 <td data-label="Occurrences" class="num">{{ r.occurrences | number }}</td>
                                 <td data-label="First seen">{{ apiDate(r.created) | date: 'dd MMM yyyy, HH:mm' }}</td>
                                 <td data-label="Last seen">{{ (apiDate(r.last_seen) | date: 'dd MMM yyyy, HH:mm') || '—' }}</td>
+                                @if (canSpread() && t.alarm_type === spikeAlarmType) {
+                                  <td>
+                                    @if (isCatchUp(r)) {
+                                      <button type="button" class="link-btn" (click)="spread.emit(dayOf(r))"
+                                              title="Spread this catch-up over its data gap">Spread…</button>
+                                    }
+                                  </td>
+                                }
                               </tr>
                             }
                           </tbody>

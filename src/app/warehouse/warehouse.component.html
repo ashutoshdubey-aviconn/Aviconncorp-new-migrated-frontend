@@ -21,6 +21,12 @@
       <button class="btn btn-float btn-primary" style="margin-left: 30px !important;">
         <span class ="ng-scope" (click)="openSiteDashboard()" >Select Site</span>
       </button>
+      @if (user_type == '1') {
+        <button type="button" class="btn btn-float btn-primary" style="margin-left: 30px !important;"
+                (click)="openSpread()" title="Spread catch-up hours (gateway gaps) over their missing hours">
+          Spread catch-up
+        </button>
+      }
       @if (customerOnly) {
         <button  class="btn btn-float btn-primary" style="margin-left: 30px !important;">
           <span class ="ng-scope" (click)="baseline()" >Baseline</span>
@@ -197,7 +203,13 @@
             </div>
             <!--Alarm details table-->
             @if (showAlarm) {
-              <app-alarm [siteId]="alarmSiteId" [siteName]="sitename" (closed)="AlarmTableClose()"></app-alarm>
+              <app-alarm [siteId]="alarmSiteId" [siteName]="sitename" [canSpread]="user_type == '1'"
+                         (spread)="openSpread($event)" (closed)="AlarmTableClose()"></app-alarm>
+            }
+            <!--Catch-up spread (Super Admin)-->
+            @if (showSpread) {
+              <app-catch-up-spread id="catch-up-spread" [siteId]="alarmSiteId" [siteName]="sitename"
+                                   [initialDay]="spreadDay" (closed)="showSpread = false"></app-catch-up-spread>
             }
             <!--power-status and customer power-status start-->
             <div class="row mt-4">
