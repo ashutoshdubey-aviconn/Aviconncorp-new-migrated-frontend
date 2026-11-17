@@ -24,6 +24,7 @@ import Highcharts from 'highcharts/es-modules/masters/highcharts.src.js';
 import { DataService } from './../services/data.service';
 import { MatDialog, MatDialogRef, MAT_DIALOG_DATA, MatDialogConfig } from '@angular/material/dialog';
 import { DialogSwitchdashComponent } from '../dialog-switchdash/dialog-switchdash.component';
+import { BaselineSetupComponent } from './baseline-setup.component';
 import { MatSnackBar, MatSnackBarConfig, MatSnackBarHorizontalPosition, MatSnackBarVerticalPosition } from '@angular/material/snack-bar';
 
 
@@ -32,7 +33,7 @@ import { MatSnackBar, MatSnackBarConfig, MatSnackBarHorizontalPosition, MatSnack
   templateUrl: './baseline.component.html',
   styleUrls: ['./baseline.component.css'],
   standalone: true,
-  imports: [ReactiveFormsModule, FormsModule, MatTableModule, MatPaginatorModule, MatSortModule, MatFormFieldModule, MatInputModule, MatDatepickerModule, MatNativeDateModule, MatButtonModule, HighchartsStandaloneComponent]
+  imports: [ReactiveFormsModule, FormsModule, MatTableModule, MatPaginatorModule, MatSortModule, MatFormFieldModule, MatInputModule, MatDatepickerModule, MatNativeDateModule, MatButtonModule, HighchartsStandaloneComponent, BaselineSetupComponent]
 })
 export class BaselineComponent implements OnInit {
   @ViewChild(MatPaginator) paginator: MatPaginator;
@@ -56,6 +57,10 @@ export class BaselineComponent implements OnInit {
   expectedConsumption: any;
   currentConsumption: any;
   siteId = localStorage.getItem('siteId');
+  /** Automatic baseline panel (Super Admin). */
+  showSetup = false;
+  get setupSiteId(): number { return Number(this.siteId); }
+  get setupSiteName(): string | null { return localStorage.getItem('sitename'); }
   obj = JSON.parse(localStorage.getItem("account"))
 
   usertype = this.obj['UserType'];

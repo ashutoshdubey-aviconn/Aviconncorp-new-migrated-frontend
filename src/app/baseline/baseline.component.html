@@ -59,13 +59,26 @@
           <br>
           </div>
           @if (custBaseline) {
+            <!-- Automatic baseline (Super Admin): sample days -> preview -> set -->
+            <div class="row">
+              <div class="col-sm-12" style="text-align: left;">
+                <button type="button" class="btn btn-float btn-primary" (click)="showSetup = !showSetup"
+                        title="Calculate the baseline of every aisle from sample days, check it, then set it">
+                  <i class="fa fa-magic" aria-hidden="true"></i> Automatic baseline
+                </button>
+              </div>
+            </div>
+            @if (showSetup) {
+              <app-baseline-setup [siteId]="setupSiteId" [siteName]="setupSiteName" (closed)="showSetup = false"
+                                  (applied)="baselineData(); getBaselineHistory()"></app-baseline-setup>
+            }
             <div class="row">
               <div class="col-sm-12 ">
                 <div class="row"></div>
                 <div class="panel-heading">
                   <div class="row">
                     <div class="col-md-9">
-                      <i class="fa fa-bar-chart-o"></i> Set Baseline
+                      <i class="fa fa-bar-chart-o"></i> Set Baseline (one aisle)
                     </div>
                     <div class="col-md-3">
                       <mat-form-field>

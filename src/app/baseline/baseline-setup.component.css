@@ -1,0 +1,28 @@
+.toolbar input[type="text"], .toolbar input[type="email"] {
+  background: var(--alarm-surface);
+  border: 1px solid #555;
+  color: var(--alarm-text);
+  padding: 4px 8px;
+  border-radius: 4px;
+  min-width: 160px;
+}
+.toolbar.manager { border-top: 1px solid #3a3a3a; }
+.muted { color: var(--alarm-muted); font-size: 13px; }
+.form-error { flex-basis: 100%; margin: 0; color: var(--prio-high); font-size: 13px; text-align: left; }
+.errors { list-style: none; margin: 0 12px 8px; padding: 8px 12px; border-left: 4px solid var(--prio-high);
+  background: var(--alarm-surface); color: var(--prio-high); text-align: left; }
+.badge { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 8px; font-size: 11px;
+  background: var(--prio-medium); color: #222; }
+.value-input {
+  width: 96px;
+  text-align: right;
+  background: var(--alarm-surface);
+  border: 1px solid #555;
+  color: var(--alarm-text);
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-variant-numeric: tabular-nums;
+}
+.value-input.changed { border-color: var(--alarm-accent); }
+.note { color: var(--alarm-accent); font-size: 12px; }
+.grid tfoot th, .grid tfoot td { border-top: 2px solid var(--alarm-accent); text-align: right; }

@@ -1,0 +1,125 @@
+<section class="alarm-panel" aria-labelledby="baseline-setup-title">
+  <header class="alarm-header">
+    <h2 id="baseline-setup-title"><i class="fa fa-magic" aria-hidden="true"></i> Automatic baseline
+      @if (siteName()) { <span class="site">· {{ siteName() }}</span> }
+    </h2>
+    <div class="actions">
+      <button type="button" class="icon-btn" (click)="closed.emit()" aria-label="Close automatic baseline" title="Close">
+        <i class="fa fa-times" aria-hidden="true"></i>
+      </button>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <label for="bs-from">Sample days</label>
+    <input id="bs-from" type="date" [value]="sampleFrom()" [max]="yesterday" (change)="setSampleFrom($any($event.target).value)">
+    <span class="muted">to</span>
+    <input id="bs-to" type="date" aria-label="Last sample day" [value]="sampleTo()" [max]="yesterday"
+           (change)="setSampleTo($any($event.target).value)">
+    <label for="bs-eff">Baseline from</label>
+    <input id="bs-eff" type="date" [value]="effectiveFrom()" [max]="today" (change)="setEffectiveFrom($any($event.target).value)">
+    <span class="muted">(empty = day after the last sample day)</span>
+    <button type="button" class="primary-btn" [disabled]="!!formError() || state() === 'loading'" (click)="calculate()">Calculate</button>
+    <p class="hint">
+      Calculate only shows the baseline per aisle (average of the sample days) and changes nothing.
+      Set baseline then saves it, sets the aisles active and the site live, and recalculates daily and hourly
+      baseline and saving from the start date to today.
+    </p>
+    @if (formError(); as f) { <p class="form-error" role="alert">{{ f }}</p> }
+  </div>
+
+  @if (message(); as m) {
+    <div class="message" role="status">{{ m }}</div>
+  }
+
+  @switch (state()) {
+    @case ('loading') {
+      <div class="state" role="status"><mat-spinner diameter="28"></mat-spinner> Calculating…</div>
+    }
+    @case ('error') {
+      <div class="state error" role="alert">
+        Couldn't calculate: {{ error() }}
+        <button type="button" class="link-btn" (click)="calculate()">Try again</button>
+      </div>
+    }
+    @case ('ready') {
+      @if (plan(); as p) {
+        @if (blockingErrors().length) {
+          <ul class="errors" role="alert">
+            @for (e of blockingErrors(); track e) { <li><i class="fa fa-times-circle" aria-hidden="true"></i> {{ e }}</li> }
+          </ul>
+        }
+        <h3 class="sub">{{ p.aisles.length }} aisles · samples {{ shortDay(p.sample_from) }} – {{ shortDay(p.sample_to) }}
+          · applies from {{ effectiveFrom() || p.effective_from }}</h3>
+        <div class="table-scroll">
+          <table class="grid">
+            <thead>
+              <tr>
+                <th scope="col">Aisle</th>
+                @for (d of days(); track d) { <th scope="col" class="num">{{ shortDay(d) }}</th> }
+                <th scope="col" class="num">Average</th>
+                <th scope="col" class="num">Baseline (kWh/day)</th>
+                <th scope="col">Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (a of p.aisles; track a.leg_id) {
+                <tr [class.warn]="a.warnings.length">
+                  <td data-label="Aisle">{{ a.aisle_name }}
+                    @if (!a.is_active) { <span class="badge">will be activated</span> }
+                  </td>
+                  @for (d of days(); track d) {
+                    <td class="num">{{ a.days[d] === null || a.days[d] === undefined ? '-' : (a.days[d] | number:'1.2-2') }}</td>
+                  }
+                  <td data-label="Average" class="num">{{ a.average === null ? '-' : (a.average | number:'1.2-2') }}</td>
+                  <td data-label="Baseline" class="num">
+                    <input type="number" min="0" step="0.01" class="value-input" [class.changed]="isOverridden(a)"
+                           [attr.aria-label]="'Baseline for ' + a.aisle_name" [value]="value(a)"
+                           (input)="setValue(a.leg_id, $any($event.target).value)">
+                  </td>
+                  <td data-label="Notes">
+                    @for (w of a.warnings; track w) { <div class="warning"><i class="fa fa-exclamation-triangle" aria-hidden="true"></i> {{ w }}</div> }
+                    @if (isOverridden(a)) { <div class="note">changed by you</div> }
+                  </td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row" [attr.colspan]="days().length + 2">Site total</th>
+                <td class="num"><b>{{ siteTotal() | number:'1.2-2' }}</b> kWh/day</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        @if (invalidCells().length) {
+          <p class="form-error" role="alert">Baseline must be a number ≥ 0: {{ invalidCells().join(', ') }}</p>
+        }
+
+        <div class="toolbar manager">
+          <span class="muted">Site manager (optional)</span>
+          <input type="text" placeholder="Name" aria-label="Site manager name" [value]="managerName()" (input)="managerName.set($any($event.target).value)">
+          <input type="text" placeholder="Contact" aria-label="Site manager contact" [value]="managerContact()" (input)="managerContact.set($any($event.target).value)">
+          <input type="email" placeholder="E-mail" aria-label="Site manager e-mail" [value]="managerEmail()" (input)="managerEmail.set($any($event.target).value)">
+          @if (emailError(); as e) { <p class="form-error" role="alert">{{ e }}</p> }
+        </div>
+
+        <div class="apply-bar">
+          @if (!confirm()) {
+            <button type="button" class="primary-btn" [disabled]="!canApply()" (click)="confirm.set(true)">Set baseline…</button>
+          } @else {
+            <span class="confirm-text">
+              Set baseline from {{ effectiveFrom() || p.effective_from }} for {{ p.aisles.length }} aisles of {{ p.site_name }}?
+              Daily and hourly baseline and saving from that day to today are recalculated; aisles set active; site set live.
+            </span>
+            <button type="button" class="primary-btn" [disabled]="busy()" (click)="apply()">
+              @if (busy()) { Setting… } @else { Yes, set baseline }
+            </button>
+            <button type="button" class="link-btn" [disabled]="busy()" (click)="confirm.set(false)">Cancel</button>
+          }
+        </div>
+      }
+    }
+  }
+</section>
