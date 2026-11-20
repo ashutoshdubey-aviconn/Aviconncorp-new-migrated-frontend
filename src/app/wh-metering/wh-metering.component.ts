@@ -36,6 +36,7 @@ import { MatNativeDateModule } from '@angular/material/core';
 import { MatButtonModule } from '@angular/material/button';
 import { HighchartsStandaloneComponent } from '../highcharts/highcharts-standalone.component';
 import { SHARED_MAT_MODULES } from '../shared/material-imports';
+import { estimatedSubtitle, markEstimatedHours } from '../shared/estimated-hours';
 
 import { MatDialog, MatDialogRef, MAT_DIALOG_DATA, MatDialogConfig } from '@angular/material/dialog';
 import { DialogSwitchdashComponent } from '../dialog-switchdash/dialog-switchdash.component';
@@ -1448,7 +1449,7 @@ export class WhMeteringComponent implements OnInit {
                     tooltip: {
                         formatter: function () {
                             return '<b>' + this.x + '</b><br/>' +
-                                this.series.name + ': ' + this.y + '<br/>' +
+                                this.series.name + ': ' + this.y + (this.point.options?.custom?.estimated ? ' (estimated)' : '') + '<br/>' +
                                 'Total: ' + this.point.stackTotal;
                         }
                     },
@@ -1539,7 +1540,8 @@ export class WhMeteringComponent implements OnInit {
                         categories = response['Hours'];
                         series = response['Data'];
                         this.barChartOptions.xAxis.categories = categories;
-                        this.barChartOptions.series = this.normalizeSeries(series);
+                        this.barChartOptions.subtitle = estimatedSubtitle(series);
+                        this.barChartOptions.series = this.normalizeSeries(markEstimatedHours(series, this.barChartOptions.colors));
                         setTimeout(() => {
                             this.updateFlag = true;
                             try{ if(this.chart && this.chart.chart) this.chart.chart.reflow(); } catch(e){}
@@ -2197,7 +2199,7 @@ export class WhMeteringComponent implements OnInit {
                     tooltip: {
                         formatter: function () {
                             return '<b>' + this.x + '</b><br/>' +
-                                this.series.name + ': ' + this.y + '<br/>'
+                                this.series.name + ': ' + this.y + (this.point.options?.custom?.estimated ? ' (estimated)' : '') + '<br/>'
 
                         }
                     },

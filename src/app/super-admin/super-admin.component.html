@@ -138,6 +138,12 @@
                 <mat-header-cell *matHeaderCellDef mat-sort-header> Last Seen </mat-header-cell>
                 <mat-cell *matCellDef="let row" data-label="Last Seen"> {{(row.lastSeen | date:'dd MMM yyyy') || '—'}} </mat-cell>
               </ng-container>
+              <ng-container matColumnDef="openDays">
+                <mat-header-cell *matHeaderCellDef mat-sort-header> Open for </mat-header-cell>
+                <mat-cell *matCellDef="let row" data-label="Open for">
+                  <span class="open-for" [class.long]="row.openDays >= 1">{{ row.openFor || '—' }}</span>
+                </mat-cell>
+              </ng-container>
               <ng-container matColumnDef="alarmPriority">
                 <mat-header-cell *matHeaderCellDef mat-sort-header> Priority </mat-header-cell>
                 <mat-cell *matCellDef="let row" data-label="Priority">

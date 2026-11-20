@@ -27,8 +27,10 @@ import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatListModule } from '@angular/material/list';
 import { AlarmComponent } from '../alarm/alarm.component';
 import { CatchUpSpreadComponent } from '../alarm/catch-up-spread.component';
+import { AlarmSettingsComponent } from '../alarm/alarm-settings.component';
 import { HighchartsStandaloneComponent } from '../highcharts/highcharts-standalone.component';
 import { SHARED_MAT_MODULES } from '../shared/material-imports';
+import { estimatedSubtitle, markEstimatedHours } from '../shared/estimated-hours';
 import { MatTableDataSource, MatTable } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
 import Highcharts from 'highcharts/es-modules/masters/highcharts.src.js';
@@ -63,7 +65,7 @@ export interface KeyValueIf {
   templateUrl: './warehouse.component.html',
   styleUrls: ['./warehouse.component.css'],
   standalone: true,
-  imports: [ReactiveFormsModule, FormsModule, MatTableModule, MatPaginatorModule, MatSortModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDatepickerModule, MatNativeDateModule, MatButtonModule, MatIconModule, MatMenuModule, MatSidenavModule, MatToolbarModule, MatListModule, HighchartsStandaloneComponent, AlarmComponent, CatchUpSpreadComponent, ...SHARED_MAT_MODULES]
+  imports: [ReactiveFormsModule, FormsModule, MatTableModule, MatPaginatorModule, MatSortModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDatepickerModule, MatNativeDateModule, MatButtonModule, MatIconModule, MatMenuModule, MatSidenavModule, MatToolbarModule, MatListModule, HighchartsStandaloneComponent, AlarmComponent, CatchUpSpreadComponent, AlarmSettingsComponent, ...SHARED_MAT_MODULES]
 })
 
 
@@ -309,6 +311,13 @@ export class WarehouseComponent implements OnInit {
     });
   }
 
+  /** Alarm settings panel (Super Admin): Auto / Manual / Off per alarm type (alarmSettings/ API). */
+  showAlarmSettings = false;
+  openAlarmSettings() {
+    this.showAlarmSettings = true;
+    setTimeout(() => document.getElementById('alarm-settings')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }
+
   /** Alarms tile: show or hide the site alarm panel (alarmList/ API). */
   alarmTable() {
     this.showAlarm = !this.showAlarm;
@@ -512,7 +521,7 @@ export class WarehouseComponent implements OnInit {
           tooltip: {
             formatter: function () {
               return '<b>' + this.x + '</b><br/>' +
-                this.series.name + ': ' + this.y + '<br/>' +
+                this.series.name + ': ' + this.y + (this.point.options?.custom?.estimated ? ' (estimated)' : '') + '<br/>' +
                 'Total: ' + this.point.stackTotal;
             }
           },
@@ -686,7 +695,7 @@ export class WarehouseComponent implements OnInit {
               tooltip: {
                 formatter: function () {
                   return '<b>' + this.x + '</b><br/>' +
-                    this.series.name + ': ' + this.y + '<br/>' +
+                    this.series.name + ': ' + this.y + (this.point.options?.custom?.estimated ? ' (estimated)' : '') + '<br/>' +
                     'Total: ' + this.point.stackTotal;
                 }
               },
@@ -713,8 +722,10 @@ export class WarehouseComponent implements OnInit {
                   }
                 }
               },
+              subtitle: estimatedSubtitle(response["Data"]),
               series: response["Data"],
             }
+            this.updatedbarChartOptions.series = markEstimatedHours(response["Data"], this.updatedbarChartOptions.colors);
             // this.chart.chart.redraw()
             console.log("hour : ", this.updatedbarChartOptions);
           },
@@ -760,7 +771,8 @@ export class WarehouseComponent implements OnInit {
             series = response['SavingData'];
             this.updateFlag = true;
             this.updatedbarChartOptions.xAxis.categories = categories;
-            this.updatedbarChartOptions.series = this.normalizeSeries(series);
+            this.updatedbarChartOptions.subtitle = estimatedSubtitle(series);
+            this.updatedbarChartOptions.series = this.normalizeSeries(markEstimatedHours(series, this.updatedbarChartOptions.colors));
             setTimeout(() => {
               this.updateFlag = true;
               try{ if(this.chart && this.chart.chart) this.chart.chart.reflow(); } catch(e){}
@@ -860,10 +872,10 @@ export class WarehouseComponent implements OnInit {
                   var d = new Date(); // today!
                   d.setDate(d.getDate() - 1);
                   return '<b>' + 'till' + ' ' + d.getDate().toString() + '-' + new Date().toLocaleDateString("en-US", { month: 'short' }) + '-' + new Date().getFullYear().toString() + '</b><br/>' +
-                    this.series.name + ': ' + this.y + '<br/>'
+                    this.series.name + ': ' + this.y + (this.point.options?.custom?.estimated ? ' (estimated)' : '') + '<br/>'
                 }
                 return '<b>' + this.x + '</b><br/>' +
-                  this.series.name + ': ' + this.y + '<br/>'
+                  this.series.name + ': ' + this.y + (this.point.options?.custom?.estimated ? ' (estimated)' : '') + '<br/>'
 
               }
             },
@@ -984,10 +996,10 @@ export class WarehouseComponent implements OnInit {
                   var d = new Date(); // today!
                   d.setDate(d.getDate() - 1);
                   return '<b>' + 'till' + ' ' + d.getDate().toString() + '-' + new Date().toLocaleDateString("en-US", { month: 'short' }) + '-' + new Date().getFullYear().toString() + '</b><br/>' +
-                    this.series.name + ': ' + this.y + '<br/>'
+                    this.series.name + ': ' + this.y + (this.point.options?.custom?.estimated ? ' (estimated)' : '') + '<br/>'
                 }
                 return '<b>' + this.x + '</b><br/>' +
-                  this.series.name + ': ' + this.y + '<br/>'
+                  this.series.name + ': ' + this.y + (this.point.options?.custom?.estimated ? ' (estimated)' : '') + '<br/>'
 
               }
             },

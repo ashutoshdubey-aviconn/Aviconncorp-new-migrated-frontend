@@ -4,6 +4,12 @@
       @if (siteName()) { <span class="site">· {{ siteName() }}</span> }
     </h2>
     <div class="actions">
+      @if (canConfigure()) {
+        <button type="button" class="icon-btn" (click)="settings.emit()" aria-label="Alarm settings of this site"
+                title="Alarm settings">
+          <i class="fa fa-sliders" aria-hidden="true"></i>
+        </button>
+      }
       <button type="button" class="icon-btn" (click)="load()" aria-label="Refresh alarms" title="Refresh">
         <i class="fa fa-refresh" aria-hidden="true"></i>
       </button>
@@ -70,6 +76,7 @@
                               <th scope="col" class="num">Occurrences</th>
                               <th scope="col">First seen</th>
                               <th scope="col">Last seen</th>
+                              @if (hasOpenFor(d.rows)) { <th scope="col">Open for</th> }
                               @if (canSpread() && t.alarm_type === spikeAlarmType) { <th scope="col"></th> }
                             </tr>
                           </thead>
@@ -82,6 +89,9 @@
                                 <td data-label="Occurrences" class="num">{{ r.occurrences | number }}</td>
                                 <td data-label="First seen">{{ apiDate(r.created) | date: 'dd MMM yyyy, HH:mm' }}</td>
                                 <td data-label="Last seen">{{ (apiDate(r.last_seen) | date: 'dd MMM yyyy, HH:mm') || '—' }}</td>
+                                @if (hasOpenFor(d.rows)) {
+                                  <td data-label="Open for" class="open-for" [class.long]="(r.open_days ?? 0) >= 1">{{ r.open_for || '—' }}</td>
+                                }
                                 @if (canSpread() && t.alarm_type === spikeAlarmType) {
                                   <td>
                                     @if (isCatchUp(r)) {

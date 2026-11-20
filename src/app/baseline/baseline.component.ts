@@ -12,6 +12,7 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatNativeDateModule } from '@angular/material/core';
 import { MatButtonModule } from '@angular/material/button';
 import { HighchartsStandaloneComponent } from '../highcharts/highcharts-standalone.component';
+import { estimatedSubtitle, markEstimatedHours } from '../shared/estimated-hours';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
@@ -251,7 +252,8 @@ export class BaselineComponent implements OnInit {
             series = response['Data'];
             this.updateFlag = true;
             this.barChartOptions.xAxis.categories = categories;
-            this.barChartOptions.series = series;
+            this.barChartOptions.subtitle = estimatedSubtitle(series);
+            this.barChartOptions.series = markEstimatedHours(series, this.barChartOptions.colors);
           },
           error => { }
         );
@@ -371,7 +373,7 @@ export class BaselineComponent implements OnInit {
           tooltip: {
             formatter: function () {
               return '<b>' + this.x + '</b><br/>' +
-                this.series.name + ': ' + this.y + '<br/>' +
+                this.series.name + ': ' + this.y + (this.point.options?.custom?.estimated ? ' (estimated)' : '') + '<br/>' +
                 'Total: ' + this.point.stackTotal;
             }
           },

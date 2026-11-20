@@ -1,0 +1,103 @@
+<section class="alarm-panel" aria-labelledby="alarm-settings-title">
+  <header class="alarm-header">
+    <h2 id="alarm-settings-title"><i class="fa fa-sliders" aria-hidden="true"></i> Alarm settings
+      @if (siteName()) { <span class="site">· {{ siteName() }}</span> }
+    </h2>
+    <div class="actions">
+      <button type="button" class="icon-btn" (click)="load()" aria-label="Reload alarm settings" title="Reload">
+        <i class="fa fa-refresh" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="icon-btn" (click)="closed.emit()" aria-label="Close alarm settings" title="Close">
+        <i class="fa fa-times" aria-hidden="true"></i>
+      </button>
+    </div>
+  </header>
+
+  <p class="hint">
+    <b>Default</b>: works as today (site fields and system defaults). <b>Auto</b>: system threshold
+    (baseline, nominal voltage …). <b>Manual</b>: your threshold. <b>Off</b>: not raised on this site.
+    E-mail ticks choose who is told. A saved change applies within one alarm check.
+  </p>
+
+  @switch (state()) {
+    @case ('loading') {
+      <div class="state" role="status"><mat-spinner diameter="28"></mat-spinner> Loading alarm settings…</div>
+    }
+    @case ('error') {
+      <div class="state error" role="alert">Couldn't load alarm settings: {{ error() }}
+        <button type="button" class="link-btn" (click)="load()">Try again</button>
+      </div>
+    }
+    @default {
+      <p class="summary">{{ changedCount() }} of {{ rows().length }} alarm types changed from default on this site.</p>
+      @for (g of groups(); track g.name) {
+        <h3 class="sub">{{ g.name }}</h3>
+        <div class="table-scroll">
+          <table class="grid settings">
+            <thead>
+              <tr>
+                <th scope="col">Alarm</th>
+                <th scope="col">Mode</th>
+                <th scope="col">Manual threshold</th>
+                <th scope="col">E-mail software team</th>
+                <th scope="col">E-mail ground team</th>
+                <th scope="col"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of g.rows; track r.alarm_type) {
+                <tr [class.changed]="r.mode !== 'default'" [class.dirty]="dirty(r)">
+                  <td data-label="Alarm">
+                    {{ r.alarm_name }}
+                    @if (!r.raised) { <span class="tag">not raised yet</span> }
+                  </td>
+                  <td data-label="Mode">
+                    <select [attr.aria-label]="'Mode of ' + r.alarm_name" [value]="r.mode"
+                            (change)="edit(r.alarm_type, { mode: $any($event.target).value })">
+                      @for (m of modes; track m) {
+                        <option [value]="m" [selected]="m === r.mode" [disabled]="m === 'manual' && !r.unit">{{ modeLabels[m] }}</option>
+                      }
+                    </select>
+                  </td>
+                  <td data-label="Manual threshold">
+                    @if (r.unit) {
+                      <span class="threshold">
+                        <input type="number" min="0" step="any" inputmode="decimal"
+                               [attr.aria-label]="'Manual threshold of ' + r.alarm_name + ' in ' + r.unit"
+                               [disabled]="r.mode !== 'manual'" [value]="r.threshold ?? ''"
+                               (input)="setThreshold(r.alarm_type, $any($event.target).value)">
+                        <span class="unit">{{ r.unit }}</span>
+                      </span>
+                    } @else {
+                      <span class="muted">—</span>
+                    }
+                  </td>
+                  <td data-label="E-mail software team">
+                    <input type="checkbox" [checked]="r.email_software" [disabled]="r.mode === 'default'"
+                           [attr.aria-label]="'E-mail software team for ' + r.alarm_name"
+                           (change)="edit(r.alarm_type, { email_software: $any($event.target).checked })">
+                  </td>
+                  <td data-label="E-mail ground team">
+                    <input type="checkbox" [checked]="r.email_ground" [disabled]="r.mode === 'default'"
+                           [attr.aria-label]="'E-mail ground team for ' + r.alarm_name"
+                           (change)="edit(r.alarm_type, { email_ground: $any($event.target).checked })">
+                  </td>
+                  <td class="row-actions">
+                    @if (dirty(r)) {
+                      <button type="button" class="save-btn" (click)="save(r)" [disabled]="!!invalid(r) || r.busy">
+                        {{ r.busy ? 'Saving…' : 'Save' }}
+                      </button>
+                      <button type="button" class="link-btn" (click)="reset(r)" [disabled]="r.busy">Undo</button>
+                    }
+                    @if (dirty(r) && invalid(r); as why) { <div class="row-msg error">{{ why }}</div> }
+                    @if (r.message) { <div class="row-msg" [class.error]="r.error" role="status">{{ r.message }}</div> }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  }
+</section>

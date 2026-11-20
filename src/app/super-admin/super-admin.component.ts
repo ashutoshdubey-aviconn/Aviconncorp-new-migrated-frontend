@@ -52,6 +52,9 @@ export interface AlarmData {
   /** First seen (ISO). */
   alarmDate: string;
   lastSeen: string;
+  /** How long the issue has been open ("2 days 5 h"); openDays sorts the column. */
+  openFor: string;
+  openDays: number;
   alarmPriority: string;
 }
 
@@ -78,7 +81,7 @@ export class SuperAdminComponent {
   dataSource: MatTableDataSource<UserData>;
   customerDisplayedColumns: string[] = ['custId', 'custUserName', 'totalWH', 'liveWH', 'WHavgsaving', 'maxsaving', 'minsaving'];
   alarmDataSource: MatTableDataSource<AlarmData>;
-  alarmsColumns: string[] = ['custName', 'siteName', 'alarmName', 'location', 'occurrences', 'alarmDate', 'lastSeen', 'alarmPriority'];
+  alarmsColumns: string[] = ['custName', 'siteName', 'alarmName', 'location', 'occurrences', 'alarmDate', 'lastSeen', 'openDays', 'alarmPriority'];
   alarmsLoaded = false;
   private readonly alarmApi = inject(AlarmApiService);
 
@@ -171,6 +174,8 @@ export class SuperAdminComponent {
             occurrences: a.occurrences ?? 0,
             alarmDate: apiDate(a.created_time) ?? '',
             lastSeen: apiDate(a.last_seen) ?? '',
+            openFor: a.open_for ?? '',
+            openDays: a.open_days ?? 0,
             alarmPriority: a.priority || PRIORITY_LABELS[a.Alarm_priority] || 'High',
           })));
         this.alarmDataSource = new MatTableDataSource(rows);

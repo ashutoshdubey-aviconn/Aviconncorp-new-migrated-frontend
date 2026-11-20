@@ -65,6 +65,9 @@ export interface SiteAlarmDetail {
   issue: string | null;
   occurrences: number;
   last_seen: string | null;
+  /** How long the issue has been open: whole days, and text like "2 days 5 h" (null on older servers). */
+  open_days?: number | null;
+  open_for?: string | null;
 }
 
 // ---- /api/alarmTypeApi/ (Super_Admin only) ---------------------------------
@@ -89,6 +92,9 @@ export interface SuperAdminAlarm {
   alarm_type: number;
   last_seen: string | null;
   occurrences: number;
+  /** How long the issue has been open: whole days, and text like "2 days 5 h". */
+  open_days?: number | null;
+  open_for?: string | null;
 }
 
 export interface CustomerAlarmGroup {
@@ -255,6 +261,42 @@ export interface CatchUpUndoResult {
   estimated_hours_removed: number;
 }
 
+// ---- /api/alarmSettings/ (Super_Admin only) -------------------------------
+
+/** "default" = no setting on the site: the alarm works as before (site fields and defaults). */
+export type AlarmSettingMode = 'default' | 'auto' | 'manual' | 'off';
+
+export interface AlarmSettingRow {
+  alarm_type: number;
+  alarm_name: string;
+  group: 'Power' | 'Consumption' | 'Gateway';
+  /** false: the type exists but nothing raises it yet. */
+  raised: boolean;
+  /** Unit of the manual threshold; null: no manual threshold (Auto / Off only). */
+  unit: string | null;
+  mode: AlarmSettingMode;
+  threshold: number | null;
+  email_software: boolean;
+  email_ground: boolean;
+  repeat_tolerance_percent: number | null;
+}
+
+export interface AlarmSettings {
+  status: number;
+  site_id: number;
+  site_name: string;
+  data: AlarmSettingRow[];
+}
+
+export interface AlarmSettingChange {
+  alarm_type: number;
+  mode: AlarmSettingMode;
+  threshold?: number | null;
+  email_software?: boolean;
+  email_ground?: boolean;
+  repeat_tolerance_percent?: number | null;
+}
+
 export function toApiDate(d: Date): string {
   const p = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}/${p(d.getMonth() + 1)}/${p(d.getDate())}`;
@@ -319,6 +361,17 @@ export class AlarmApiService {
   /** Undo an applied spread (restores the catch-up hour, removes the estimated hours). */
   undoCatchUpSpread(spreadId: number): Observable<CatchUpUndoResult> {
     return this.http.post<CatchUpUndoResult>(this.baseUrl + 'catchUpSpread/', { undo: spreadId }, this.authOptions());
+  }
+
+  /** Alarm settings of a site, every alarm type (Super_Admin). */
+  alarmSettings(siteId: number): Observable<AlarmSettings> {
+    const params = new HttpParams().set('site_id', String(siteId));
+    return this.http.get<AlarmSettings>(this.baseUrl + 'alarmSettings/', { ...this.authOptions(), params });
+  }
+
+  /** Save one alarm type's setting; returns the site's settings. Errors: HTTP 400 with {msg}. */
+  saveAlarmSetting(siteId: number, change: AlarmSettingChange): Observable<AlarmSettings> {
+    return this.http.post<AlarmSettings>(this.baseUrl + 'alarmSettings/', { site_id: siteId, ...change }, this.authOptions());
   }
 
   /** Super admin: active issues of every live site (last 30 days), grouped by customer. */

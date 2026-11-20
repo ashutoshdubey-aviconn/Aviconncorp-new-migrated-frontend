@@ -142,6 +142,9 @@
 .grid tbody tr:nth-child(even) { background: var(--alarm-surface); }
 .grid .num { text-align: right; font-variant-numeric: tabular-nums; }
 .grid .issue { min-width: 220px; overflow-wrap: anywhere; }
+.grid .open-for { white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Open a day or more: an outage not solved yet. */
+.grid .open-for.long { color: #ff9b5c; font-weight: 600; }
 
 /* Phones: stack each row as a labelled card. */
 @media (max-width: 600px) {

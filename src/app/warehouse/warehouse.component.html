@@ -204,7 +204,13 @@
             <!--Alarm details table-->
             @if (showAlarm) {
               <app-alarm [siteId]="alarmSiteId" [siteName]="sitename" [canSpread]="user_type == '1'"
+                         [canConfigure]="user_type == '1'" (settings)="openAlarmSettings()"
                          (spread)="openSpread($event)" (closed)="AlarmTableClose()"></app-alarm>
+            }
+            <!--Alarm settings (Super Admin)-->
+            @if (showAlarmSettings) {
+              <app-alarm-settings id="alarm-settings" [siteId]="alarmSiteId" [siteName]="sitename"
+                                  (closed)="showAlarmSettings = false"></app-alarm-settings>
             }
             <!--Catch-up spread (Super Admin)-->
             @if (showSpread) {

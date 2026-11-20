@@ -44,6 +44,10 @@ export class AlarmComponent implements OnInit {
   readonly canSpread = input(false);
   /** Day (YYYY-MM-DD) of a Consumption Spike row whose catch-up should be spread. */
   readonly spread = output<string>();
+  /** Super Admin: show the "Alarm settings" button. */
+  readonly canConfigure = input(false);
+  /** Asks the page to open the alarm settings panel. */
+  readonly settings = output<void>();
 
   readonly state = signal<LoadState>('loading');
   readonly summary = signal<SiteAlarmList | null>(null);
@@ -147,6 +151,11 @@ export class AlarmComponent implements OnInit {
 
   hasReadings(rows: SiteAlarmDetail[]): boolean {
     return rows.some(r => this.readings(r) !== '');
+  }
+
+  /** Servers that send open_for (how long the issue has been open). */
+  hasOpenFor(rows: SiteAlarmDetail[]): boolean {
+    return rows.some(r => !!r.open_for);
   }
 
   priorityClass(priority: string | null | undefined): string {

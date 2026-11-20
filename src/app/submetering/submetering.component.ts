@@ -19,6 +19,7 @@ import { MatNativeDateModule } from '@angular/material/core';
 import { AlarmComponent } from '../alarm/alarm.component';
 import { HighchartsStandaloneComponent } from '../highcharts/highcharts-standalone.component';
 import { SHARED_MAT_MODULES } from '../shared/material-imports';
+import { estimatedSubtitle, markEstimatedHours } from '../shared/estimated-hours';
 import { MatPaginator } from '@angular/material/paginator';
 import Highcharts from 'highcharts/es-modules/masters/highcharts.src.js';
 import { MatSort } from '@angular/material/sort';
@@ -485,7 +486,7 @@ export class SubmeteringComponent implements OnInit {
           tooltip: {
             formatter: function () {
               return '<b>' + this.x + '</b><br/>' +
-                this.series.name + ': ' + this.y + '<br/>' +
+                this.series.name + ': ' + this.y + (this.point.options?.custom?.estimated ? ' (estimated)' : '') + '<br/>' +
                 'Total: ' + this.point.stackTotal;
             }
           },
@@ -657,7 +658,7 @@ export class SubmeteringComponent implements OnInit {
               tooltip: {
                 formatter: function () {
                   return '<b>' + this.x + '</b><br/>' +
-                    this.series.name + ': ' + this.y + '<br/>' +
+                    this.series.name + ': ' + this.y + (this.point.options?.custom?.estimated ? ' (estimated)' : '') + '<br/>' +
                     'Total: ' + this.point.stackTotal;
                 }
               },
@@ -696,7 +697,9 @@ export class SubmeteringComponent implements OnInit {
 
 
               },
-              series: this.normalizeSeries(response["Data"]),
+              subtitle: estimatedSubtitle(response["Data"]),
+              series: this.normalizeSeries(markEstimatedHours(response["Data"], [
+                '#90ED7D', '#ff7a01', '#7cb5ec', '#058DC7', '#50B432', '#ED561B', '#DDDF00', '#24CBE5', '#64E572', '#FF9655', '#FFF263', '#6AF9C4'])),
             }
             console.log("hour : ", this.updatedbarChartOptions);
             setTimeout(() => {
@@ -838,7 +841,7 @@ export class SubmeteringComponent implements OnInit {
           tooltip: {
             formatter: function () {
               return '<b>' + this.x + '</b><br/>' +
-                this.series.name + ': ' + this.y + '<br/>' +
+                this.series.name + ': ' + this.y + (this.point.options?.custom?.estimated ? ' (estimated)' : '') + '<br/>' +
                 'Total: ' + this.point.stackTotal;
             }
           },

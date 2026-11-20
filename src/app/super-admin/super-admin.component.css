@@ -468,3 +468,7 @@ td{
 .alarm-empty { padding: 20px; text-align: center; color: #b5b5b5; background: #222; }
 /* Gateway ids, aisle codes and names often have no spaces; wrap them instead of clipping. */
 .alarm-table .mat-mdc-cell { overflow-wrap: anywhere; min-width: 0; }
+
+/* Open a day or more: an outage not solved yet. */
+.open-for { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.open-for.long { color: #ff9b5c; font-weight: 600; }

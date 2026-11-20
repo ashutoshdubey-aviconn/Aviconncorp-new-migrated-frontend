@@ -1,0 +1,68 @@
+.hint, .summary { margin: 0; padding: 10px 12px 0; color: var(--alarm-muted); font-size: 13px; text-align: left; }
+.summary { padding-bottom: 4px; }
+.sub { padding: 0 12px; }
+.table-scroll { padding: 0 12px 12px; }
+
+.settings select, .settings input[type="number"] {
+  background: var(--alarm-surface);
+  border: 1px solid #555;
+  color: var(--alarm-text);
+  color-scheme: dark;
+  padding: 4px 6px;
+  border-radius: 4px;
+  font: inherit;
+}
+.settings input[type="number"] { width: 96px; }
+.settings input:disabled, .settings select:disabled { opacity: 0.45; }
+.settings input[type="checkbox"] { accent-color: var(--alarm-accent); width: 16px; height: 16px; }
+.threshold { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.unit, .muted { color: var(--alarm-muted); font-size: 12px; }
+.tag {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border: 1px solid #555;
+  border-radius: 10px;
+  color: var(--alarm-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* Changed from default on this site / edited but not saved. */
+.settings tr.changed td:first-child { box-shadow: inset 3px 0 0 var(--alarm-accent); }
+.settings tr.dirty td { background: rgba(255, 122, 1, 0.08); }
+
+.row-actions { white-space: nowrap; }
+.save-btn {
+  background: var(--alarm-accent);
+  color: #fff;
+  border: 0;
+  border-radius: 4px;
+  padding: 4px 12px;
+  cursor: pointer;
+  font: inherit;
+}
+.save-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.save-btn:focus-visible, .settings select:focus-visible, .settings input:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.row-msg { margin-top: 4px; font-size: 12px; color: var(--prio-low); white-space: normal; }
+.row-msg.error { color: var(--prio-high); }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Same column widths in every group's table, so the groups line up. */
+.settings { table-layout: fixed; width: 100%; min-width: 720px; }
+.settings th:nth-child(1) { width: 28%; }
+.settings th:nth-child(2) { width: 13%; }
+.settings th:nth-child(3) { width: 21%; }
+.settings th:nth-child(4), .settings th:nth-child(5) { width: 13%; }
+.settings th:nth-child(6) { width: 12%; }
+.settings td { overflow-wrap: anywhere; }
