@@ -14,6 +14,9 @@
               (click)="setStatus('online')"><span class="dot on" aria-hidden="true"></span>Online <span class="n">{{ online() }}</span></button>
       <button type="button" [class.active]="statusFilter() === 'offline'" [attr.aria-pressed]="statusFilter() === 'offline'"
               (click)="setStatus('offline')"><span class="dot off" aria-hidden="true"></span>Offline <span class="n">{{ offline() }}</span></button>
+      <button type="button" [class.active]="statusFilter() === 'modbus_issue'" [attr.aria-pressed]="statusFilter() === 'modbus_issue'"
+              title="Gateway pings, but no meter data: Gateway Service / Modbus Issue alarm open"
+              (click)="setStatus('modbus_issue')"><span class="dot modbus" aria-hidden="true"></span>Gateway Service issue <span class="n">{{ modbus() }}</span></button>
     </div>
     <input class="gw-search" type="search" placeholder="Search gateway, site, customer…" aria-label="Search gateways"
            (input)="setSearch($any($event.target).value)">
@@ -32,9 +35,11 @@
       <ng-container matColumnDef="status">
         <th mat-header-cell *matHeaderCellDef mat-sort-header>Status</th>
         <td mat-cell *matCellDef="let g" data-label="Status">
-          <span class="status" [class.on]="g.status" [class.off]="!g.status">
-            <span class="dot" [class.on]="g.status" [class.off]="!g.status" aria-hidden="true"></span>
-            {{ g.status ? 'Online' : 'Offline' }}
+          <span class="status" [class.on]="healthOf(g) === 'online'" [class.off]="healthOf(g) === 'offline'"
+                [class.modbus]="healthOf(g) === 'modbus_issue'" [attr.title]="title(g) || null">
+            <span class="dot" [class.on]="healthOf(g) === 'online'" [class.off]="healthOf(g) === 'offline'"
+                  [class.modbus]="healthOf(g) === 'modbus_issue'" aria-hidden="true"></span>
+            {{ label(g) }}
           </span>
         </td>
       </ng-container>

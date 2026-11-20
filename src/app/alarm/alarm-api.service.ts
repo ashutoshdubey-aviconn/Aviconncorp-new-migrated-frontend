@@ -128,6 +128,8 @@ export interface ConsumptionAlarm {
 
 // ---- /api/gateway-status/ --------------------------------------------------
 
+export type GatewayHealth = 'online' | 'offline' | 'modbus_issue';
+
 export interface GatewayStatus {
   id: number;
   gateway_id: string;
@@ -135,6 +137,14 @@ export interface GatewayStatus {
   longitude: number | null;
   /** true = data received in the last hour. */
   status: boolean;
+  /**
+   * online / offline / modbus_issue (pings but no meter data: open "Gateway Service / Modbus Issue" alarm).
+   * Missing on servers without it: derive from `status`.
+   */
+  health?: GatewayHealth;
+  /** Start and text of the open gateway alarm behind `health`, if any. */
+  health_since?: string | null;
+  health_detail?: string | null;
   site_id: number;
   site_name: string;
   customer_name: string;

@@ -6,11 +6,20 @@ import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
 import { MatSort, MatSortModule } from '@angular/material/sort';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { AlarmApiService, GatewayStatus } from './alarm-api.service';
+import { AlarmApiService, GatewayHealth, GatewayStatus } from './alarm-api.service';
 
-type StatusFilter = 'all' | 'online' | 'offline';
+type StatusFilter = 'all' | GatewayHealth;
 
-/** Super-admin list of gateways and whether each sent data in the last hour (gateway-status/). */
+/** The gateway's health; servers without `health` give only `status`. */
+export function healthOf(g: GatewayStatus): GatewayHealth {
+  return g.health ?? (g.status ? 'online' : 'offline');
+}
+
+const HEALTH_LABEL: Record<GatewayHealth, string> = { online: 'Online', offline: 'Offline', modbus_issue: 'Gateway Service issue' };
+// Problems first: offline, then Gateway Service issue, then online.
+const HEALTH_ORDER: Record<GatewayHealth, number> = { offline: 0, modbus_issue: 1, online: 2 };
+
+/** Super-admin list of gateways: online, offline, or Gateway Service issue (pings, no meter data) (gateway-status/). */
 @Component({
   selector: 'app-gateway-status',
   standalone: true,
@@ -33,21 +42,22 @@ export class GatewayStatusComponent implements OnInit, AfterViewInit {
   readonly gateways = signal<GatewayStatus[]>([]);
   readonly statusFilter = signal<StatusFilter>('all');
   readonly search = signal('');
-  readonly online = computed(() => this.gateways().filter(g => g.status).length);
-  readonly offline = computed(() => this.gateways().length - this.online());
+  readonly online = computed(() => this.count('online'));
+  readonly offline = computed(() => this.count('offline'));
+  readonly modbus = computed(() => this.count('modbus_issue'));
+  readonly healthOf = healthOf;
 
   constructor() {
     this.dataSource.filterPredicate = (g, raw) => {
       const { status, text } = JSON.parse(raw) as { status: StatusFilter; text: string };
-      if (status === 'online' && !g.status) return false;
-      if (status === 'offline' && g.status) return false;
+      if (status !== 'all' && healthOf(g) !== status) return false;
       if (!text) return true;
       return [g.gateway_id, g.site_name, g.customer_name, String(g.site_id)]
         .some(v => (v ?? '').toLowerCase().includes(text));
     };
-    // Offline first, so problems are at the top.
+    // Offline, then Gateway Service issue first, so problems are at the top.
     this.dataSource.sortingDataAccessor = (g, col) =>
-      col === 'status' ? (g.status ? 1 : 0) : ((g as any)[col] ?? '').toString().toLowerCase();
+      col === 'status' ? HEALTH_ORDER[healthOf(g)] : ((g as any)[col] ?? '').toString().toLowerCase();
   }
 
   ngOnInit(): void {
@@ -73,6 +83,21 @@ export class GatewayStatusComponent implements OnInit, AfterViewInit {
         },
         error: () => this.state.set('error'),
       });
+  }
+
+  label(g: GatewayStatus): string {
+    return HEALTH_LABEL[healthOf(g)];
+  }
+
+  /** Tooltip: since when, and the alarm's text. */
+  title(g: GatewayStatus): string {
+    if (!g.health_detail) return '';
+    const since = g.health_since ? new Date(g.health_since).toLocaleString() : '';
+    return since ? `Since ${since}: ${g.health_detail}` : g.health_detail;
+  }
+
+  private count(health: GatewayHealth): number {
+    return this.gateways().filter(g => healthOf(g) === health).length;
   }
 
   setStatus(status: StatusFilter): void {

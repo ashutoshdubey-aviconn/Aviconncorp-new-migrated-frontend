@@ -8,6 +8,7 @@
   --gw-muted: #b5b5b5;
   --gw-on: #7ddc8a;
   --gw-off: #ff6b6b;
+  --gw-modbus: #ffc857;
 }
 
 .gw-panel { background: var(--gw-bg); border: 1px solid var(--gw-accent); color: var(--gw-text); }
@@ -67,9 +68,11 @@ button:focus-visible, .gw-search:focus-visible { outline: 2px solid #fff; outlin
 .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; background: var(--gw-muted); }
 .dot.on { background: var(--gw-on); }
 .dot.off { background: var(--gw-off); }
+.dot.modbus { background: var(--gw-modbus); }
 .status { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; white-space: nowrap; }
 .status.on { color: var(--gw-on); }
 .status.off { color: var(--gw-off); }
+.status.modbus { color: var(--gw-modbus); }
 
 .gw-state { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 24px; color: var(--gw-muted); }
 .gw-state.error { color: var(--gw-off); }
