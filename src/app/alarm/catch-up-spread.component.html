@@ -16,12 +16,90 @@
   <div class="toolbar">
     <label for="spread-day">Day</label>
     <input id="spread-day" type="date" [value]="day()" [max]="today" (change)="setDay($any($event.target).value)">
+    <button type="button" class="link-btn history-btn" (click)="toggleHistory()" [attr.aria-expanded]="showHistory()">
+      {{ showHistory() ? 'Hide history' : 'History' }}
+    </button>
     <p class="hint">
-      When a gateway stores nothing for a while, its first hour back carries the whole gap's energy.
-      Spreading shares that energy evenly over the missing hours (marked as estimated) and recomputes the day totals.
-      Total energy is unchanged; a spread can be undone.
+      When a gateway service stops, nothing is saved and its first hour back carries the whole gap's energy.
+      Spreading shares it evenly over the gap (hours without data and ERROR404 hours) and recalculates hourly and
+      daily totals; the hours become normal readings and total energy is unchanged. A catch-up is offered once the
+      aisle is synced again. Clear cases are spread automatically 19:00–11:00 and all Sunday; the rest need a manual
+      spread. Undo is possible for 5 days.
     </p>
   </div>
+
+  @if (showHistory()) {
+    <div class="history">
+      <h3 class="sub">Spread history</h3>
+      <div class="toolbar">
+        <label for="history-from">From</label>
+        <input id="history-from" type="date" [value]="historyFrom()" [max]="today"
+               (change)="setHistoryRange($any($event.target).value, historyTo())">
+        <label for="history-to">To</label>
+        <input id="history-to" type="date" [value]="historyTo()" [max]="today"
+               (change)="setHistoryRange(historyFrom(), $any($event.target).value)">
+      </div>
+      @switch (historyState()) {
+        @case ('loading') { <div class="state" role="status"><mat-spinner diameter="22"></mat-spinner> Loading history…</div> }
+        @case ('error') {
+          <div class="state error" role="alert">Couldn't load the history: {{ historyError() }}
+            <button type="button" class="link-btn" (click)="loadHistory()">Try again</button>
+          </div>
+        }
+        @case ('ready') {
+          @if (!history().length) {
+            <div class="state empty">No spreads in this period.</div>
+          } @else {
+            <div class="table-scroll">
+              <table class="grid">
+                <thead>
+                  <tr><th scope="col">Aisle</th><th scope="col">Catch-up hour</th><th scope="col" class="num">Was kWh</th>
+                      <th scope="col">Spread from</th><th scope="col" class="num">Hours</th><th scope="col" class="num">kWh / hour</th>
+                      <th scope="col">Spread</th><th scope="col">Undo</th></tr>
+                </thead>
+                <tbody>
+                  @for (h of history(); track h.id) {
+                    <tr [class.undone]="h.undone_at">
+                      <td data-label="Aisle">{{ h.aisle_name }}</td>
+                      <td data-label="Catch-up hour">{{ shortDate(h.catch_up_at) }}</td>
+                      <td data-label="Was kWh" class="num">{{ h.original_kwh | number:'1.2-2' }}</td>
+                      <td data-label="Spread from">{{ shortDate(h.gap_from) }}</td>
+                      <td data-label="Hours" class="num">
+                        <button type="button" class="link-btn" (click)="toggleHours(h)" [attr.aria-expanded]="expanded() === h.id">
+                          {{ h.hours }}
+                        </button>
+                      </td>
+                      <td data-label="kWh / hour" class="num">{{ h.share_kwh | number:'1.3-3' }}</td>
+                      <td data-label="Spread"><span [class]="'mode ' + (h.mode || 'manual')">{{ modeLabel(h) }}</span>
+                        <div class="muted">{{ shortDate(h.applied_at) }}</div></td>
+                      <td data-label="Undo">
+                        @if (h.undone_at) { <span class="muted">Undone {{ shortDate(h.undone_at) }}</span> }
+                        @else if (h.can_undo) { <span class="muted">possible until {{ shortDate(h.undo_until || '') }}</span> }
+                        @else { <span class="muted">closed</span> }
+                      </td>
+                    </tr>
+                    @if (expanded() === h.id && h.hours_detail?.length) {
+                      <tr class="hours-row">
+                        <td colspan="8">
+                          <div class="hours-list">
+                            @for (x of h.hours_detail; track x.at) {
+                              <span class="hour-chip" [class.catch]="x.kind === 'catch_up'" [title]="kindLabel(x)">
+                                {{ hourText(x.at) }}: {{ x.before === null ? '—' : (x.before | number:'1.2-2') }} → {{ x.after | number:'1.3-3' }}
+                              </span>
+                            }
+                          </div>
+                        </td>
+                      </tr>
+                    }
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        }
+      }
+    </div>
+  }
 
   @if (message(); as m) {
     <div class="message" role="status">{{ m }}</div>
@@ -51,7 +129,7 @@
                 <th scope="col">Aisle</th>
                 <th scope="col">Catch-up hour</th>
                 <th scope="col" class="num">kWh</th>
-                <th scope="col">Gap (no data)</th>
+                <th scope="col">Gap</th>
                 <th scope="col" class="num">Hours</th>
                 <th scope="col" class="num">kWh / hour after</th>
                 <th scope="col" class="num">Normal hour</th>
@@ -66,11 +144,16 @@
                            [checked]="selected().has(c.leg_id)" (change)="toggle(c)">
                   </td>
                   <td data-label="Aisle">{{ c.aisle_name }}
+                    @if (c.manual_required || c.warnings.length) { <div class="tag manual">Manual spread required</div> }
                     @for (w of c.warnings; track w) { <div class="warning"><i class="fa fa-exclamation-triangle" aria-hidden="true"></i> {{ w }}</div> }
                   </td>
                   <td data-label="Catch-up hour">{{ shortDate(c.catch_up_at) }}</td>
                   <td data-label="kWh" class="num">{{ c.kwh | number:'1.2-2' }}</td>
-                  <td data-label="Gap">{{ shortDate(c.gap_from) }} → {{ shortDate(c.gap_to) }}</td>
+                  <td data-label="Gap">{{ shortDate(c.gap_from) }} → {{ shortDate(c.gap_to) }}
+                    @if (c.no_data_hours) {
+                      <div class="muted">{{ c.empty_hours }} without data · {{ c.no_data_hours }} ERROR404</div>
+                    }
+                  </td>
                   <td data-label="Hours" class="num">{{ c.missing_hours + 1 }}</td>
                   <td data-label="kWh / hour after" class="num">{{ c.share_kwh | number:'1.3-3' }}</td>
                   <td data-label="Normal hour" class="num">{{ c.normal_hour_kwh | number:'1.3-3' }}</td>
@@ -100,6 +183,29 @@
       } @else {
         <div class="state empty" role="status">
           <i class="fa fa-check-circle" aria-hidden="true"></i> No catch-up hour to spread on this day.
+        </div>
+      }
+
+      @if (waiting().length) {
+        <h3 class="sub">Waiting for sync / recovery ({{ waiting().length }})</h3>
+        <div class="table-scroll">
+          <table class="grid muted">
+            <thead>
+              <tr><th scope="col">Aisle</th><th scope="col">Catch-up hour</th><th scope="col" class="num">kWh</th>
+                  <th scope="col" class="num">Gap hours</th><th scope="col">Why not yet</th></tr>
+            </thead>
+            <tbody>
+              @for (w of waiting(); track w.leg_id + w.at) {
+                <tr>
+                  <td data-label="Aisle">{{ w.aisle_name }}</td>
+                  <td data-label="Catch-up hour">{{ shortDate(w.at) }}</td>
+                  <td data-label="kWh" class="num">{{ w.kwh | number:'1.2-2' }}</td>
+                  <td data-label="Gap hours" class="num">{{ w.missing_hours }}</td>
+                  <td data-label="Why not yet">{{ w.reason }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
         </div>
       }
 
@@ -133,7 +239,7 @@
             <thead>
               <tr><th scope="col">Aisle</th><th scope="col">Catch-up hour</th><th scope="col" class="num">Was kWh</th>
                   <th scope="col">Spread from</th><th scope="col" class="num">Hours</th><th scope="col" class="num">kWh / hour</th>
-                  <th scope="col">By</th><th scope="col"></th></tr>
+                  <th scope="col">Spread</th><th scope="col">Undo</th></tr>
             </thead>
             <tbody>
               @for (s of applied(); track s.id) {
@@ -144,13 +250,17 @@
                   <td data-label="Spread from">{{ shortDate(s.gap_from) }}</td>
                   <td data-label="Hours" class="num">{{ s.hours }}</td>
                   <td data-label="kWh / hour" class="num">{{ s.share_kwh | number:'1.3-3' }}</td>
-                  <td data-label="By">{{ s.applied_by || '—' }} · {{ shortDate(s.applied_at) }}</td>
-                  <td>
-                    @if (confirmUndo() === s.id) {
+                  <td data-label="Spread"><span [class]="'mode ' + (s.mode || 'manual')">{{ modeLabel(s) }}</span>
+                    <div class="muted">{{ shortDate(s.applied_at) }}</div></td>
+                  <td data-label="Undo">
+                    @if (s.can_undo === false) {
+                      <span class="muted">closed (5 days passed)</span>
+                    } @else if (confirmUndo() === s.id) {
                       <button type="button" class="primary-btn small" [disabled]="busy()" (click)="undo(s)">Yes, undo</button>
                       <button type="button" class="link-btn" [disabled]="busy()" (click)="confirmUndo.set(null)">Cancel</button>
                     } @else {
                       <button type="button" class="link-btn" [disabled]="busy()" (click)="confirmUndo.set(s.id)">Undo</button>
+                      @if (s.undo_until) { <div class="muted">until {{ shortDate(s.undo_until) }}</div> }
                     }
                   </td>
                 </tr>

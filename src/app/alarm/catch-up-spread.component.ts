@@ -3,16 +3,17 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { AlarmApiService, AppliedSpread, CatchUpPreview, CatchUpSpreadResult, toApiDate } from './alarm-api.service';
+import { AlarmApiService, AppliedSpread, CatchUpPreview, CatchUpSpreadResult, SpreadHour, toApiDate } from './alarm-api.service';
 
 type LoadState = 'idle' | 'loading' | 'ready' | 'error';
 
 /**
- * Catch-up spread (Super_Admin): when a gateway stores nothing for a while,
- * its first hour back carries the whole gap's energy (a Consumption Spike
- * "catch-up"). This panel previews those hours for a site and day, spreads the
- * ticked ones evenly over the missing hours (backend: POST catchUpSpread/,
- * docs/consumption/CATCH_UP_SPREAD.md in the backend repo) and can undo a spread.
+ * Catch-up spread (Super_Admin): when a gateway service stops, nothing is saved and its first
+ * hour back carries the whole gap's energy (a Consumption Spike "catch-up"). This panel previews
+ * those hours for a site and day, spreads the ticked ones evenly over the gap (empty hours and
+ * ERROR404 hours) as real readings (backend: POST catchUpSpread/, docs/consumption/CATCH_UP_SPREAD.md
+ * in the backend repo), lists catch-ups still waiting for sync / recovery, shows each spread as
+ * Manual or Automatic (night job), allows Undo for 5 days and shows the spread history.
  * Confirmations are inline (no browser dialogs).
  */
 @Component({
@@ -45,10 +46,21 @@ export class CatchUpSpreadComponent implements OnInit {
   readonly message = signal<string | null>(null);
 
   readonly catchUps = computed(() => this.result()?.catch_ups ?? []);
+  readonly waiting = computed(() => this.result()?.waiting ?? []);
   readonly notSpreadable = computed(() => this.result()?.not_spreadable ?? []);
   readonly applied = computed(() => this.result()?.applied_spreads ?? []);
   readonly selectedCount = computed(() => this.catchUps().filter(c => this.selected().has(c.leg_id)).length);
   readonly today = toInputDate(new Date());
+
+  /** Spread history (all spreads of the site between two days). */
+  readonly showHistory = signal(false);
+  readonly historyFrom = signal(toInputDate(new Date(Date.now() - 30 * 86400000)));
+  readonly historyTo = signal(this.today);
+  readonly historyState = signal<LoadState>('idle');
+  readonly historyError = signal<string | null>(null);
+  readonly history = signal<AppliedSpread[]>([]);
+  /** Spread whose hours are shown. */
+  readonly expanded = signal<number | null>(null);
 
   ngOnInit(): void {
     this.day.set(this.initialDay() || this.today);
@@ -77,7 +89,7 @@ export class CatchUpSpreadComponent implements OnInit {
       .subscribe({
         next: res => {
           this.result.set(res);
-          // Tick every catch-up without a warning; a warning (probably a meter jump) needs a deliberate tick.
+          // Tick every clear catch-up; one that needs a manual spread (a doubt) needs a deliberate tick.
           this.selected.set(new Set(res.catch_ups.filter(c => !c.warnings?.length).map(c => c.leg_id)));
           this.state.set('ready');
         },
@@ -136,9 +148,11 @@ export class CatchUpSpreadComponent implements OnInit {
       .subscribe({
         next: res => {
           this.busy.set(false);
+          const hours = res.hours_reverted ?? res.estimated_hours_removed;
           this.message.set(`Undone: ${spread.aisle_name} ${hourOf(spread.catch_up_at)} is back to ${spread.original_kwh} kWh `
-            + `(${res.estimated_hours_removed} estimated hours removed).`);
+            + `(${hours} gap hours put back).`);
           this.preview();
+          if (this.showHistory()) this.loadHistory();
         },
         error: err => {
           this.busy.set(false);
@@ -146,6 +160,59 @@ export class CatchUpSpreadComponent implements OnInit {
           this.message.set('Not undone: ' + errorText(err));
         },
       });
+  }
+
+  toggleHistory(): void {
+    this.showHistory.set(!this.showHistory());
+    if (this.showHistory() && this.historyState() === 'idle') this.loadHistory();
+  }
+
+  setHistoryRange(from: string, to: string): void {
+    this.historyFrom.set(from);
+    this.historyTo.set(to);
+    this.loadHistory();
+  }
+
+  loadHistory(): void {
+    const from = parseInputDate(this.historyFrom());
+    const to = parseInputDate(this.historyTo());
+    if (!from || !to) {
+      this.historyError.set('Pick both days.');
+      this.historyState.set('error');
+      return;
+    }
+    this.historyState.set('loading');
+    this.api
+      .spreadHistory(this.siteId(), from, to)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: res => {
+          this.history.set(res.spreads);
+          this.historyState.set('ready');
+        },
+        error: err => {
+          this.historyError.set(errorText(err));
+          this.historyState.set('error');
+        },
+      });
+  }
+
+  toggleHours(spread: AppliedSpread): void {
+    this.expanded.set(this.expanded() === spread.id ? null : spread.id);
+  }
+
+  /** "Manual · AVCadmin" or "Automatic". */
+  modeLabel(spread: AppliedSpread): string {
+    return spread.mode === 'automatic' ? 'Automatic' : `Manual${spread.applied_by ? ' · ' + spread.applied_by : ''}`;
+  }
+
+  kindLabel(hour: SpreadHour): string {
+    return hour.kind === 'catch_up' ? 'Catch-up hour' : hour.kind === 'no_data' ? 'No data (ERROR404)' : 'No row';
+  }
+
+  /** "2026-11-14T20:00:00" -> "14 Nov 20:00" */
+  hourText(at: string): string {
+    return shortDate(at.replace('T', ' ').replace(/-/g, '/').slice(0, 16));
   }
 
   readonly hourOf = hourOf;

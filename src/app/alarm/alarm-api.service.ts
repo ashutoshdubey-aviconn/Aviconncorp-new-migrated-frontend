@@ -217,10 +217,37 @@ export interface CatchUpPreview {
   gap_from: string;
   gap_to: string;
   missing_hours: number;
+  /** Gap hours without a row / stored as 0 because the gateway had no data (ERROR404). */
+  empty_hours?: number;
+  no_data_hours?: number;
   share_kwh: number;
   normal_hour_kwh: number;
+  /** share x 24, and the aisle's daily average before the gap (null: unknown). */
+  spread_day_kwh?: number;
+  daily_average_kwh?: number | null;
   days: SpreadDay[];
+  /** true: a doubt (warnings) - the night job leaves it, a person must decide. */
+  manual_required?: boolean;
   warnings: string[];
+}
+
+/** A catch-up not offered yet: aisle not synced again, recovery running, or next hour not in. */
+export interface WaitingCatchUp {
+  leg_id: string;
+  aisle_name: string;
+  at: string;
+  kwh: number;
+  missing_hours: number;
+  reason: string;
+}
+
+/** One hour of a spread, kept for checking and undo. */
+export interface SpreadHour {
+  /** YYYY-MM-DDTHH:MM:SS */
+  at: string;
+  kind: 'empty' | 'no_data' | 'catch_up';
+  before: number | null;
+  after: number;
 }
 
 export interface NotSpreadable {
@@ -242,23 +269,43 @@ export interface AppliedSpread {
   gap_from: string;
   hours: number;
   share_kwh: number;
+  /** manual = spread by a person (applied_by), automatic = by the night job. */
+  mode?: 'manual' | 'automatic';
   applied_by: string;
   applied_at: string;
+  undone_at?: string | null;
+  /** Undo is possible for 5 days after the spread. */
+  undo_until?: string;
+  can_undo?: boolean;
+  empty_hours?: number;
+  no_data_hours?: number;
+  hours_detail?: SpreadHour[];
 }
 
 export interface CatchUpSpreadResult {
   status: number;
   applied: boolean;
   catch_ups: CatchUpPreview[];
+  waiting?: WaitingCatchUp[];
   not_spreadable: NotSpreadable[];
   applied_spreads: AppliedSpread[];
-  spreads?: { id: number; leg_id: string; catch_up_at: string; hours: number; share_kwh: number }[];
+  spreads?: { id: number; leg_id: string; catch_up_at: string; hours: number; share_kwh: number; mode?: string }[];
 }
 
 export interface CatchUpUndoResult {
   status: number;
   undone: number;
+  hours_reverted?: number;
   estimated_hours_removed: number;
+}
+
+export interface SpreadHistory {
+  status: number;
+  site_id: number;
+  from: string;
+  to: string;
+  count: number;
+  spreads: AppliedSpread[];
 }
 
 // ---- /api/alarmSettings/ (Super_Admin only) -------------------------------
@@ -299,33 +346,31 @@ export interface AlarmSettingChange {
 
 // ---- /api/syncStatus/ and /api/recoveryHistory/ (Super_Admin only) ---------
 
-export type SyncState = 'healthy' | 'late' | 'missing' | 'recovery_requested' | 'recovery_received'
-  | 'recovered' | 'failed' | 'unknown';
+/** synced = data arriving; syncing = data missing, being asked from the gateway. */
+export type SyncValue = 'synced' | 'syncing' | 'unknown';
+/** Was missing data filled? ("received": the gateway's answer is being applied, a moment only.) */
+export type RecoveryValue = 'not_needed' | 'recovered' | 'not_received' | 'received';
 
-/** Current sync / recovery state of one aisle (consumption) or power source (supply / load). */
+/** Synced / Syncing and recovery of one aisle (consumption) or power source (supply / load); no gap details. */
 export interface SyncStatusRow {
   id: number;
   home_gateway_id: string;
   object_type: 'aisle' | 'power_source' | 'unknown';
   object_name: string;
-  aisle_group_id: number | null;
   leg_id: string;
   power_source: number | null;
-  sync_status: SyncState;
-  sync_status_display: string;
+  sync: SyncValue;
+  sync_display: string;
   last_sync_at: string | null;
-  expected_from: string | null;
-  expected_to: string | null;
-  missing_slots: number;
-  recovered_slots: number;
-  /** Recovered, but the gateway had no data for some hours (stored as 0). */
-  has_data_loss: boolean;
-  last_error: string | null;
-  last_recovery_requested_at: string | null;
-  last_recovery_received_at: string | null;
-  last_recovery_applied_at: string | null;
-  updated_at: string | null;
-  current_recovery: { id: number; recovery_type: string; status: string; attempt: number; requested_at: string } | null;
+  recovery: RecoveryValue;
+  recovery_display: string;
+  /** When missing data was last recovered (null: never). */
+  last_recovered_at: string | null;
+  /** Syncing rows: times the server asked the gateway for this aisle's missing data (0 = not asked yet). */
+  attempts: number;
+  max_attempts: number;
+  /** Syncing rows: when it was last asked. */
+  last_requested_at: string | null;
 }
 
 export interface SyncStatus {
@@ -333,8 +378,7 @@ export interface SyncStatus {
   site_id: number;
   site_name: string;
   total: number;
-  /** Rows per state, problems first. */
-  counts: Record<SyncState, number>;
+  counts: { sync: Record<SyncValue, number>; recovery: Record<RecoveryValue, number> };
   data: SyncStatusRow[];
 }
 
@@ -424,9 +468,15 @@ export class AlarmApiService {
     return this.http.post<CatchUpSpreadResult>(this.baseUrl + 'catchUpSpread/', body, this.authOptions());
   }
 
-  /** Undo an applied spread (restores the catch-up hour, removes the estimated hours). */
+  /** Undo an applied spread within 5 days (restores the catch-up hour and the gap hours). */
   undoCatchUpSpread(spreadId: number): Observable<CatchUpUndoResult> {
     return this.http.post<CatchUpUndoResult>(this.baseUrl + 'catchUpSpread/', { undo: spreadId }, this.authOptions());
+  }
+
+  /** Spreads of a site whose catch-up hour is between two days (at most 92 days), with their hours. */
+  spreadHistory(siteId: number, from: Date, to: Date): Observable<SpreadHistory> {
+    return this.http.post<SpreadHistory>(this.baseUrl + 'catchUpSpread/',
+      { site_id: siteId, history: true, from: toApiDate(from), to: toApiDate(to) }, this.authOptions());
   }
 
   /** Current sync / recovery state of every aisle and power source of a site (Super_Admin). */

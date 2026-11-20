@@ -112,10 +112,50 @@ describe('CatchUpSpreadComponent', () => {
     });
     click('Undo');
     click('Yes, undo');
-    http.expectOne(r => r.body.undo === 12).flush({ status: 200, undone: 12, estimated_hours_removed: 37 });
+    http.expectOne(r => r.body.undo === 12).flush({ status: 200, undone: 12, hours_reverted: 37, estimated_hours_removed: 37 });
     fixture.detectChanges();
     flushPreview();
-    expect(el.textContent).toContain('back to 43.6 kWh (37 estimated hours removed)');
+    expect(el.textContent).toContain('back to 43.6 kWh (37 gap hours put back)');
+  });
+
+  it('shows manual / automatic, the 5-day undo, waiting catch-ups and manual-required ones', () => {
+    const spread = { id: 12, leg_id: '692', aisle_name: 'F1-Outward&Hub area', catch_up_at: '2026/11/16 09:00',
+      original_kwh: 43.6, gap_from: '2026/11/14 20:00', hours: 38, share_kwh: 1.147, applied_by: 'automatic',
+      applied_at: '2026/11/16 22:00', mode: 'automatic' as const, can_undo: true, undo_until: '2026/11/21 22:00' };
+    flushPreview({
+      ...PREVIEW,
+      catch_ups: [{ ...PREVIEW.catch_ups[1], manual_required: true }],
+      waiting: [{ leg_id: '703', aisle_name: 'F4', at: '2026/11/16 09:00', kwh: 20, missing_hours: 12,
+        reason: 'the aisle is not synced yet (missing)' }],
+      applied_spreads: [spread, { ...spread, id: 13, aisle_name: 'Old', mode: 'manual', applied_by: 'AVCadmin', can_undo: false }],
+    });
+    const text = el.textContent ?? '';
+    expect(text).toContain('Manual spread required');
+    expect(text).toContain('Waiting for sync / recovery (1)');
+    expect(text).toContain('the aisle is not synced yet (missing)');
+    expect(text).toContain('Automatic');
+    expect(text).toContain('Manual · AVCadmin');
+    expect(text).toContain('until 21 Nov 22:00');
+    expect(text).toContain('closed (5 days passed)');
+    expect(Array.from(el.querySelectorAll('button')).filter(b => b.textContent?.trim() === 'Undo').length).toBe(1);
+  });
+
+  it('loads the spread history with the hours of each spread', () => {
+    flushPreview();
+    click('History');
+    const req = http.expectOne(r => r.body.history === true);
+    expect(req.request.body.site_id).toBe(114);
+    req.flush({ status: 200, site_id: 114, from: '2026/10/21', to: '2026/11/20', count: 1, spreads: [{
+      id: 12, leg_id: '692', aisle_name: 'F1-Outward&Hub area', catch_up_at: '2026/11/16 09:00', original_kwh: 43.6,
+      gap_from: '2026/11/14 20:00', hours: 2, share_kwh: 21.8, applied_by: 'AVCadmin', applied_at: '2026/11/17 12:00',
+      mode: 'manual', can_undo: false, undone_at: null,
+      hours_detail: [{ at: '2026-11-16T08:00:00', kind: 'no_data', before: 0, after: 21.8 },
+                     { at: '2026-11-16T09:00:00', kind: 'catch_up', before: 43.6, after: 21.8 }] }] });
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Spread history');
+    click('2');
+    expect(el.textContent).toContain('16 Nov 08:00: 0.00 → 21.800');
+    expect(el.textContent).toContain('16 Nov 09:00: 43.60 → 21.800');
   });
 
   it('shows the server error', () => {

@@ -9,13 +9,12 @@ import { SyncStatusRow } from './alarm-api.service';
 
 const BASE = environment.alarmApiUrl;
 
-function row(id: number, sync_status: SyncStatusRow['sync_status'], change: Partial<SyncStatusRow> = {}): SyncStatusRow {
+function row(id: number, sync: SyncStatusRow['sync'], recovery: SyncStatusRow['recovery'],
+             change: Partial<SyncStatusRow> = {}): SyncStatusRow {
   return {
-    id, home_gateway_id: 'gw_1', object_type: 'aisle', object_name: `Aisle ${id}`, aisle_group_id: id, leg_id: String(id),
-    power_source: null, sync_status, sync_status_display: sync_status, last_sync_at: '2026-11-20T09:00:00',
-    expected_from: null, expected_to: null, missing_slots: 0, recovered_slots: 0, has_data_loss: false, last_error: null,
-    last_recovery_requested_at: null, last_recovery_received_at: null, last_recovery_applied_at: null,
-    updated_at: null, current_recovery: null, ...change,
+    id, home_gateway_id: 'gw_1', object_type: 'aisle', object_name: `Aisle ${id}`, leg_id: String(id), power_source: null,
+    sync, sync_display: sync, last_sync_at: '2026-11-20T09:00:00', recovery, recovery_display: recovery,
+    last_recovered_at: null, attempts: 0, max_attempts: 3, last_requested_at: null, ...change,
   };
 }
 
@@ -48,8 +47,11 @@ describe('SyncStatusComponent', () => {
     fixture.detectChanges();
     http.expectOne(r => r.url === BASE + 'syncStatus/' && r.params.get('site_id') === '114').flush({
       status: 200, site_id: 114, site_name: 'Site', total: 3,
-      counts: { failed: 1, missing: 0, late: 1, recovery_requested: 0, recovery_received: 0, recovered: 0, healthy: 1, unknown: 0 },
-      data: [row(1, 'healthy'), row(2, 'failed', { missing_slots: 4, last_error: 'no answer' }), row(3, 'late')],
+      counts: { sync: { synced: 2, syncing: 1, unknown: 0 },
+                recovery: { not_needed: 1, recovered: 1, not_received: 1, received: 0 } },
+      data: [row(1, 'synced', 'recovered', { last_recovered_at: '2026-11-19T10:00:00' }),
+             row(2, 'syncing', 'not_received', { attempts: 3, last_requested_at: '2026-11-20T09:30:00' }),
+             row(3, 'synced', 'not_needed')],
     });
     flushHistory();
     fixture.detectChanges();
@@ -57,19 +59,24 @@ describe('SyncStatusComponent', () => {
 
   afterEach(() => http.verify());
 
-  it('lists problems first and counts them', () => {
-    expect(component.rows().map(r => r.sync_status)).toEqual(['failed', 'late', 'healthy']);
-    expect(component.problems()).toBe(2);
-    expect(component.chips().map(c => c.state)).toEqual(['failed', 'late', 'healthy']);
-    expect(fixture.nativeElement.textContent).toContain('0 of 4 h recovered');
-    expect(component.isPast(component.rows()[2])).toBeTrue();
-    expect(component.isPast(component.rows()[0])).toBeFalse();
+  it('shows Syncing rows first with attempts, and Synced rows with their times', () => {
+    expect(component.rows().map(r => r.id)).toEqual([2, 1, 3]);
+    expect(component.syncing()).toBe(1);
+    expect(component.notReceived()).toBe(1);
+    expect(component.chips().map(c => c.value)).toEqual(['syncing', 'synced']);
+    const text: string = fixture.nativeElement.textContent;
+    expect(text).toContain('3 of 3');
+    expect(text).toContain('last asked 20 Nov, 09:30');
+    expect(text).toContain('19 Nov 2026, 10:00');
+    expect(text).toContain('Not received');
+    expect(component.isProblem(component.rows()[0])).toBeTrue();
+    expect(component.isProblem(component.rows()[1])).toBeFalse();
   });
 
-  it('filters by state and toggles the filter off', () => {
-    component.setFilter('late');
-    expect(component.rows().map(r => r.id)).toEqual([3]);
-    component.setFilter('late');
+  it('filters by sync and toggles the filter off', () => {
+    component.setFilter('syncing');
+    expect(component.rows().map(r => r.id)).toEqual([2]);
+    component.setFilter('syncing');
     expect(component.rows().length).toBe(3);
   });
 

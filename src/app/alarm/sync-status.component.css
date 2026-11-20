@@ -18,17 +18,19 @@
 .chips .n { font-weight: 600; font-variant-numeric: tabular-nums; margin-left: 4px; }
 .chips button:focus-visible, .history-filter:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
-/* State colours: problems red / amber, recovery in progress blue, fine green. */
-.state-badge, .req { font-weight: 600; white-space: nowrap; text-transform: capitalize; }
-.state-badge.failed, .state-badge.missing, .req.failed, .req.timeout { color: var(--prio-high); }
-.state-badge.late, .req.requested { color: var(--prio-medium); }
-.state-badge.recovery_requested, .state-badge.recovery_received, .req.response_received, .req.applied { color: #7cb5ec; }
-.state-badge.recovered, .state-badge.healthy, .req.verified { color: var(--prio-low); }
-.state-badge.unknown { color: var(--alarm-muted); }
+/* Sync / recovery colours: syncing amber, not received red, fine green. */
+.state-badge, .req { font-weight: 600; white-space: nowrap; }
+.req { text-transform: capitalize; }
+.state-badge.syncing, .req.requested { color: var(--prio-medium); }
+.state-badge.not_received, .req.failed, .req.timeout { color: var(--prio-high); }
+.state-badge.received, .req.response_received, .req.applied { color: #7cb5ec; }
+.state-badge.synced, .state-badge.recovered, .req.verified { color: var(--prio-low); }
+.state-badge.not_needed, .state-badge.unknown { color: var(--alarm-muted); }
+/* All attempts used: the gateway did not answer. */
+.max { color: var(--prio-high); font-weight: 600; }
 
 .sync tr.problem td:first-child { box-shadow: inset 3px 0 0 var(--prio-high); }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; overflow-wrap: anywhere; }
-.gap { font-size: 13px; }
 .muted { color: var(--alarm-muted); font-size: 12px; }
 .err { color: var(--prio-high); font-size: 12px; overflow-wrap: anywhere; }
 .tag {
@@ -55,5 +57,3 @@
 .pager { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 0 12px 12px; color: var(--alarm-muted); font-size: 13px; }
 .pager .link-btn:disabled { opacity: 0.4; cursor: default; text-decoration: none; }
 
-/* Gap of a row that is in sync again: history, dimmed. */
-.gap.past, .gap.past .err { opacity: 0.6; }

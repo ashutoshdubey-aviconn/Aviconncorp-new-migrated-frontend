@@ -53,3 +53,32 @@
 .primary-btn.small { padding: 2px 10px; font-size: 13px; }
 .primary-btn:disabled, .link-btn:disabled { opacity: 0.5; cursor: default; }
 .primary-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* Manual / automatic spread, manual spread required, history. */
+.history-btn { margin-left: auto; }
+.history { border-bottom: 1px solid #3a3a3a; margin-bottom: 8px; }
+.mode { font-weight: 600; white-space: nowrap; }
+.mode.manual { color: #7cb5ec; }
+.mode.automatic { color: var(--prio-low); }
+.muted { color: var(--alarm-muted); font-size: 12px; }
+.tag {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.tag.manual { border: 1px solid var(--prio-medium); color: var(--prio-medium); }
+.grid tr.undone td { opacity: 0.55; }
+.hours-row td { background: rgba(255, 255, 255, 0.03); }
+.hours-list { display: flex; flex-wrap: wrap; gap: 4px 8px; padding: 4px 0; }
+.hour-chip {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  padding: 1px 6px;
+  border: 1px solid #444;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.hour-chip.catch { border-color: var(--alarm-accent); }

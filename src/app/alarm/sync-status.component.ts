@@ -3,22 +3,25 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { AlarmApiService, RecoveryRequest, SyncState, SyncStatus, SyncStatusRow, apiDate } from './alarm-api.service';
+import { AlarmApiService, RecoveryRequest, RecoveryValue, SyncStatus, SyncStatusRow, SyncValue, apiDate } from './alarm-api.service';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
-export const SYNC_LABELS: Record<SyncState, string> = {
-  failed: 'Failed', missing: 'Missing', late: 'Late', recovery_requested: 'Recovery requested',
-  recovery_received: 'Recovery received', recovered: 'Recovered', healthy: 'Healthy', unknown: 'Unknown',
+export const SYNC_LABELS: Record<SyncValue, string> = { syncing: 'Syncing', unknown: 'Unknown', synced: 'Synced' };
+export const RECOVERY_LABELS: Record<RecoveryValue, string> = {
+  not_received: 'Not received', received: 'Received', recovered: 'Recovered', not_needed: 'Not needed',
 };
 /** Problems first. */
-const SYNC_ORDER: SyncState[] = ['failed', 'missing', 'late', 'recovery_requested', 'recovery_received', 'recovered', 'healthy', 'unknown'];
-const PROBLEMS: ReadonlySet<SyncState> = new Set(['failed', 'missing', 'late']);
+const SYNC_ORDER: SyncValue[] = ['syncing', 'unknown', 'synced'];
+const RECOVERY_ORDER: RecoveryValue[] = ['not_received', 'received', 'recovered', 'not_needed'];
 const HISTORY_PAGE = 20;
 
 /**
- * Data sync (Super_Admin): whether each aisle (consumption) and power source (supply / load) of a
- * site is sending its data, and the recovery requests asked from its gateways for the gaps.
+ * Data sync (Super_Admin): per aisle (consumption) and power source (supply / load) of a site:
+ *   healthy    -> Synced,  recovery Not needed,   last sync time
+ *   gap filled -> Synced,  recovery Recovered,    last recovered time
+ *   no data    -> Syncing, recovery Not received, last data time, attempts (times asked from the gateway)
+ * Below: the recovery requests asked from the gateways.
  * Backend: GET syncStatus/ and recoveryHistory/ (read-only).
  */
 @Component({
@@ -37,13 +40,14 @@ export class SyncStatusComponent implements OnInit {
   readonly siteName = input<string | null>(null);
   readonly closed = output<void>();
 
-  readonly labels = SYNC_LABELS;
+  readonly syncLabels = SYNC_LABELS;
+  readonly recoveryLabels = RECOVERY_LABELS;
   readonly apiDate = apiDate;
   readonly state = signal<LoadState>('loading');
   readonly error = signal<string | null>(null);
   readonly status = signal<SyncStatus | null>(null);
-  /** Filter of the table: one state, or null for all. */
-  readonly filter = signal<SyncState | null>(null);
+  /** Filter of the table: one sync value, or null for all. */
+  readonly filter = signal<SyncValue | null>(null);
 
   readonly historyState = signal<LoadState>('loading');
   readonly history = signal<RecoveryRequest[]>([]);
@@ -52,17 +56,19 @@ export class SyncStatusComponent implements OnInit {
   readonly historyOffset = signal(0);
   readonly pageSize = HISTORY_PAGE;
 
-  /** States that occur on this site, with their count, problems first. */
+  /** Sync values that occur on this site, with their count, problems first. */
   readonly chips = computed(() => {
-    const counts = this.status()?.counts;
-    return counts ? SYNC_ORDER.filter(s => counts[s]).map(s => ({ state: s, count: counts[s] })) : [];
+    const counts = this.status()?.counts.sync;
+    return counts ? SYNC_ORDER.filter(s => counts[s]).map(s => ({ value: s, count: counts[s] })) : [];
   });
-  readonly problems = computed(() => (this.status()?.data ?? []).filter(r => PROBLEMS.has(r.sync_status)).length);
+  readonly syncing = computed(() => this.status()?.counts.sync.syncing ?? 0);
+  readonly notReceived = computed(() => this.status()?.counts.recovery.not_received ?? 0);
   readonly rows = computed(() => {
-    const rows = [...(this.status()?.data ?? [])].sort(
-      (a, b) => SYNC_ORDER.indexOf(a.sync_status) - SYNC_ORDER.indexOf(b.sync_status));
+    const rows = [...(this.status()?.data ?? [])].sort((a, b) =>
+      SYNC_ORDER.indexOf(a.sync) - SYNC_ORDER.indexOf(b.sync)
+      || RECOVERY_ORDER.indexOf(a.recovery) - RECOVERY_ORDER.indexOf(b.recovery));
     const f = this.filter();
-    return f ? rows.filter(r => r.sync_status === f) : rows;
+    return f ? rows.filter(r => r.sync === f) : rows;
   });
 
   ngOnInit(): void {
@@ -96,8 +102,8 @@ export class SyncStatusComponent implements OnInit {
       });
   }
 
-  setFilter(state: SyncState | null): void {
-    this.filter.set(this.filter() === state ? null : state);
+  setFilter(value: SyncValue | null): void {
+    this.filter.set(this.filter() === value ? null : value);
   }
 
   setHistoryStatus(value: string): void {
@@ -114,17 +120,7 @@ export class SyncStatusComponent implements OnInit {
   }
 
   isProblem(row: SyncStatusRow): boolean {
-    return PROBLEMS.has(row.sync_status);
-  }
-
-  /** The row is in sync again: its gap / recovery details are history, not a live problem. */
-  isPast(row: SyncStatusRow): boolean {
-    return row.sync_status === 'healthy' || row.sync_status === 'recovered';
-  }
-
-  /** "3 of 5 hours" for rows with a gap, else "". */
-  slots(row: SyncStatusRow): string {
-    return row.missing_slots ? `${row.recovered_slots} of ${row.missing_slots} h recovered` : '';
+    return row.sync !== 'synced';
   }
 }
 

@@ -14,9 +14,9 @@
   </header>
 
   <p class="hint">
-    Each aisle (consumption) and power source (supply time / load) should send data every hour.
-    <b>Late</b>: nothing for 70 min, <b>Missing</b>: 130 min. For a gap the server asks the gateway for the
-    missing hours (<b>recovery</b>), up to 3 times; then <b>Failed</b>.
+    <b>Synced</b>: data is arriving (recovery <b>Not needed</b>, or <b>Recovered</b> when a missing period was
+    filled). <b>Syncing</b>: no data for 70 min or more; the server asks the gateway for the missing data —
+    recovery <b>Not received</b> until it comes. <b>Attempts</b>: how many times it was asked for this aisle.
   </p>
 
   @switch (state()) {
@@ -30,29 +30,31 @@
     }
     @default {
       @if (status(); as s) {
-        <div class="chips" role="group" aria-label="Filter by state">
+        <div class="chips" role="group" aria-label="Filter by sync">
           <button type="button" [class.active]="filter() === null" [attr.aria-pressed]="filter() === null"
                   (click)="setFilter(null)">All <span class="n">{{ s.total }}</span></button>
-          @for (c of chips(); track c.state) {
-            <button type="button" [class]="'chip ' + c.state" [class.active]="filter() === c.state"
-                    [attr.aria-pressed]="filter() === c.state" (click)="setFilter(c.state)">
-              {{ labels[c.state] }} <span class="n">{{ c.count }}</span>
+          @for (c of chips(); track c.value) {
+            <button type="button" [class.active]="filter() === c.value"
+                    [attr.aria-pressed]="filter() === c.value" (click)="setFilter(c.value)">
+              {{ syncLabels[c.value] }} <span class="n">{{ c.count }}</span>
             </button>
           }
         </div>
         @if (s.total === 0) {
           <div class="state empty">No sync data stored for this site yet.</div>
         } @else {
-          <p class="summary">{{ problems() }} of {{ s.total }} not in sync (late, missing or failed).</p>
+          <p class="summary">{{ s.total - syncing() }} of {{ s.total }} synced · {{ syncing() }} syncing · recovery not received for {{ notReceived() }}.</p>
           <div class="table-scroll">
             <table class="grid sync">
               <thead>
                 <tr>
                   <th scope="col">Aisle / source</th>
                   <th scope="col">Gateway</th>
-                  <th scope="col">State</th>
-                  <th scope="col">Last data</th>
-                  <th scope="col">Gap / recovery</th>
+                  <th scope="col">Sync</th>
+                  <th scope="col">Last sync</th>
+                  <th scope="col">Recovery</th>
+                  <th scope="col">Last recovered</th>
+                  <th scope="col">Attempts</th>
                 </tr>
               </thead>
               <tbody>
@@ -62,21 +64,19 @@
                       @if (r.object_type === 'power_source') { <span class="tag">source</span> }
                     </td>
                     <td data-label="Gateway" class="mono">{{ r.home_gateway_id }}</td>
-                    <td data-label="State"><span [class]="'state-badge ' + r.sync_status">{{ labels[r.sync_status] || r.sync_status_display }}</span>
-                      @if (r.has_data_loss) { <span class="tag warn" title="Recovered, but the gateway had no data for some hours (stored as 0)">data loss</span> }
-                    </td>
-                    <td data-label="Last data">{{ (apiDate(r.last_sync_at) | date: 'dd MMM, HH:mm') || '—' }}</td>
-                    <td data-label="Gap / recovery" class="gap" [class.past]="isPast(r)">
-                      @if (isPast(r) && (r.expected_from || r.current_recovery)) { <div class="muted">Last gap (now in sync):</div> }
-                      @if (r.expected_from) {
-                        <div>{{ apiDate(r.expected_from) | date: 'dd MMM HH:mm' }} – {{ apiDate(r.expected_to) | date: 'dd MMM HH:mm' }}</div>
-                      }
-                      @if (slots(r)) { <div class="muted">{{ slots(r) }}</div> }
-                      @if (r.current_recovery; as c) {
-                        <div class="muted">Request #{{ c.id }}: {{ c.status }}, attempt {{ c.attempt }}</div>
-                      }
-                      @if (r.last_error) { <div class="err">{{ r.last_error }}</div> }
-                      @if (!r.expected_from && !slots(r) && !r.current_recovery && !r.last_error) { <span class="muted">—</span> }
+                    <td data-label="Sync"><span [class]="'state-badge ' + r.sync">{{ syncLabels[r.sync] || r.sync_display }}</span></td>
+                    <td data-label="Last sync">{{ (apiDate(r.last_sync_at) | date: 'dd MMM yyyy, HH:mm') || '—' }}</td>
+                    <td data-label="Recovery"><span [class]="'state-badge ' + r.recovery">{{ recoveryLabels[r.recovery] || r.recovery_display }}</span></td>
+                    <td data-label="Last recovered">{{ (apiDate(r.last_recovered_at) | date: 'dd MMM yyyy, HH:mm') || '—' }}</td>
+                    <td data-label="Attempts">
+                      @if (r.sync === 'syncing') {
+                        <span [class.max]="r.attempts >= r.max_attempts">{{ r.attempts }} of {{ r.max_attempts }}</span>
+                        @if (r.last_requested_at) {
+                          <div class="muted">last asked {{ apiDate(r.last_requested_at) | date: 'dd MMM, HH:mm' }}</div>
+                        } @else {
+                          <div class="muted">not asked yet</div>
+                        }
+                      } @else { <span class="muted">—</span> }
                     </td>
                   </tr>
                 }
@@ -118,7 +118,6 @@
                 <th scope="col">Asked</th>
                 <th scope="col">Aisle / source</th>
                 <th scope="col">Type</th>
-                <th scope="col">Gap</th>
                 <th scope="col" class="num">Hours (got / asked)</th>
                 <th scope="col">Status</th>
               </tr>
@@ -129,8 +128,6 @@
                   <td data-label="Asked">{{ apiDate(h.requested_at) | date: 'dd MMM, HH:mm' }}</td>
                   <td data-label="Aisle / source">{{ h.object_name }}</td>
                   <td data-label="Type">{{ h.recovery_type_display }}</td>
-                  <td data-label="Gap">{{ apiDate(h.missing_from) | date: 'dd MMM HH:mm' }}
-                    @if (h.missing_to) { – {{ apiDate(h.missing_to) | date: 'dd MMM HH:mm' }} }</td>
                   <td data-label="Hours" class="num">{{ h.recovered_slots }} / {{ h.expected_slots }}
                     @if (h.error_slots) { <span class="muted">({{ h.error_slots }} no data)</span> }</td>
                   <td data-label="Status"><span [class]="'req ' + h.status">{{ h.status.replace('_', ' ') }}</span>
