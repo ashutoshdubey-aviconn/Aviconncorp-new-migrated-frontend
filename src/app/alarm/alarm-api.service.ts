@@ -297,6 +297,72 @@ export interface AlarmSettingChange {
   repeat_tolerance_percent?: number | null;
 }
 
+// ---- /api/syncStatus/ and /api/recoveryHistory/ (Super_Admin only) ---------
+
+export type SyncState = 'healthy' | 'late' | 'missing' | 'recovery_requested' | 'recovery_received'
+  | 'recovered' | 'failed' | 'unknown';
+
+/** Current sync / recovery state of one aisle (consumption) or power source (supply / load). */
+export interface SyncStatusRow {
+  id: number;
+  home_gateway_id: string;
+  object_type: 'aisle' | 'power_source' | 'unknown';
+  object_name: string;
+  aisle_group_id: number | null;
+  leg_id: string;
+  power_source: number | null;
+  sync_status: SyncState;
+  sync_status_display: string;
+  last_sync_at: string | null;
+  expected_from: string | null;
+  expected_to: string | null;
+  missing_slots: number;
+  recovered_slots: number;
+  /** Recovered, but the gateway had no data for some hours (stored as 0). */
+  has_data_loss: boolean;
+  last_error: string | null;
+  last_recovery_requested_at: string | null;
+  last_recovery_received_at: string | null;
+  last_recovery_applied_at: string | null;
+  updated_at: string | null;
+  current_recovery: { id: number; recovery_type: string; status: string; attempt: number; requested_at: string } | null;
+}
+
+export interface SyncStatus {
+  status: number;
+  site_id: number;
+  site_name: string;
+  total: number;
+  /** Rows per state, problems first. */
+  counts: Record<SyncState, number>;
+  data: SyncStatusRow[];
+}
+
+/** One recovery request (a gap asked from a gateway), newest first. */
+export interface RecoveryRequest {
+  id: number;
+  recovery_type: 'hourly_consumption' | 'daily_consumption' | 'load_runtime';
+  recovery_type_display: string;
+  status: 'requested' | 'response_received' | 'applied' | 'verified' | 'failed' | 'timeout';
+  gateway_id: string | null;
+  object_name: string;
+  leg_id: string | null;
+  power_source: number | null;
+  missing_from: string;
+  missing_to: string | null;
+  expected_slots: number;
+  recovered_slots: number;
+  error_slots: number;
+  attempt: number;
+  requested_at: string;
+  response_received_at: string | null;
+  applied_at: string | null;
+  verified_at: string | null;
+  failed_reason: string | null;
+  catch_up_at: string | null;
+  is_active: boolean;
+}
+
 export function toApiDate(d: Date): string {
   const p = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}/${p(d.getMonth() + 1)}/${p(d.getDate())}`;
@@ -361,6 +427,22 @@ export class AlarmApiService {
   /** Undo an applied spread (restores the catch-up hour, removes the estimated hours). */
   undoCatchUpSpread(spreadId: number): Observable<CatchUpUndoResult> {
     return this.http.post<CatchUpUndoResult>(this.baseUrl + 'catchUpSpread/', { undo: spreadId }, this.authOptions());
+  }
+
+  /** Current sync / recovery state of every aisle and power source of a site (Super_Admin). */
+  syncStatus(siteId: number): Observable<SyncStatus> {
+    const params = new HttpParams().set('site_id', String(siteId));
+    return this.http.get<SyncStatus>(this.baseUrl + 'syncStatus/', { ...this.authOptions(), params });
+  }
+
+  /** Recovery requests of a site, newest first, paged; filter by status / recovery_type (Super_Admin). */
+  recoveryHistory(siteId: number, query: { status?: string; recovery_type?: string; limit?: number; offset?: number } = {}):
+      Observable<Page<RecoveryRequest>> {
+    let params = new HttpParams().set('site_id', String(siteId));
+    for (const [k, v] of Object.entries(query)) {
+      if (v !== undefined && v !== null && v !== '') params = params.set(k, String(v));
+    }
+    return this.http.get<Page<RecoveryRequest>>(this.baseUrl + 'recoveryHistory/', { ...this.authOptions(), params });
   }
 
   /** Alarm settings of a site, every alarm type (Super_Admin). */

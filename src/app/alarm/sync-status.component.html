@@ -1,0 +1,154 @@
+<section class="alarm-panel" aria-labelledby="sync-status-title">
+  <header class="alarm-header">
+    <h2 id="sync-status-title"><i class="fa fa-exchange" aria-hidden="true"></i> Data sync
+      @if (siteName()) { <span class="site">· {{ siteName() }}</span> }
+    </h2>
+    <div class="actions">
+      <button type="button" class="icon-btn" (click)="load()" aria-label="Reload data sync" title="Reload">
+        <i class="fa fa-refresh" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="icon-btn" (click)="closed.emit()" aria-label="Close data sync" title="Close">
+        <i class="fa fa-times" aria-hidden="true"></i>
+      </button>
+    </div>
+  </header>
+
+  <p class="hint">
+    Each aisle (consumption) and power source (supply time / load) should send data every hour.
+    <b>Late</b>: nothing for 70 min, <b>Missing</b>: 130 min. For a gap the server asks the gateway for the
+    missing hours (<b>recovery</b>), up to 3 times; then <b>Failed</b>.
+  </p>
+
+  @switch (state()) {
+    @case ('loading') {
+      <div class="state" role="status"><mat-spinner diameter="28"></mat-spinner> Loading data sync…</div>
+    }
+    @case ('error') {
+      <div class="state error" role="alert">Couldn't load data sync: {{ error() }}
+        <button type="button" class="link-btn" (click)="load()">Try again</button>
+      </div>
+    }
+    @default {
+      @if (status(); as s) {
+        <div class="chips" role="group" aria-label="Filter by state">
+          <button type="button" [class.active]="filter() === null" [attr.aria-pressed]="filter() === null"
+                  (click)="setFilter(null)">All <span class="n">{{ s.total }}</span></button>
+          @for (c of chips(); track c.state) {
+            <button type="button" [class]="'chip ' + c.state" [class.active]="filter() === c.state"
+                    [attr.aria-pressed]="filter() === c.state" (click)="setFilter(c.state)">
+              {{ labels[c.state] }} <span class="n">{{ c.count }}</span>
+            </button>
+          }
+        </div>
+        @if (s.total === 0) {
+          <div class="state empty">No sync data stored for this site yet.</div>
+        } @else {
+          <p class="summary">{{ problems() }} of {{ s.total }} not in sync (late, missing or failed).</p>
+          <div class="table-scroll">
+            <table class="grid sync">
+              <thead>
+                <tr>
+                  <th scope="col">Aisle / source</th>
+                  <th scope="col">Gateway</th>
+                  <th scope="col">State</th>
+                  <th scope="col">Last data</th>
+                  <th scope="col">Gap / recovery</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of rows(); track r.id) {
+                  <tr [class.problem]="isProblem(r)">
+                    <td data-label="Aisle / source">{{ r.object_name }}
+                      @if (r.object_type === 'power_source') { <span class="tag">source</span> }
+                    </td>
+                    <td data-label="Gateway" class="mono">{{ r.home_gateway_id }}</td>
+                    <td data-label="State"><span [class]="'state-badge ' + r.sync_status">{{ labels[r.sync_status] || r.sync_status_display }}</span>
+                      @if (r.has_data_loss) { <span class="tag warn" title="Recovered, but the gateway had no data for some hours (stored as 0)">data loss</span> }
+                    </td>
+                    <td data-label="Last data">{{ (apiDate(r.last_sync_at) | date: 'dd MMM, HH:mm') || '—' }}</td>
+                    <td data-label="Gap / recovery" class="gap" [class.past]="isPast(r)">
+                      @if (isPast(r) && (r.expected_from || r.current_recovery)) { <div class="muted">Last gap (now in sync):</div> }
+                      @if (r.expected_from) {
+                        <div>{{ apiDate(r.expected_from) | date: 'dd MMM HH:mm' }} – {{ apiDate(r.expected_to) | date: 'dd MMM HH:mm' }}</div>
+                      }
+                      @if (slots(r)) { <div class="muted">{{ slots(r) }}</div> }
+                      @if (r.current_recovery; as c) {
+                        <div class="muted">Request #{{ c.id }}: {{ c.status }}, attempt {{ c.attempt }}</div>
+                      }
+                      @if (r.last_error) { <div class="err">{{ r.last_error }}</div> }
+                      @if (!r.expected_from && !slots(r) && !r.current_recovery && !r.last_error) { <span class="muted">—</span> }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+    }
+  }
+
+  <h3 class="sub">Recovery requests
+    <select class="history-filter" aria-label="Filter recovery requests by status" [value]="historyStatus()"
+            (change)="setHistoryStatus($any($event.target).value)">
+      <option value="">All</option>
+      <option value="failed">Failed</option>
+      <option value="requested">Requested</option>
+      <option value="response_received">Response received</option>
+      <option value="applied">Applied</option>
+      <option value="verified">Verified</option>
+      <option value="timeout">Timeout</option>
+    </select>
+  </h3>
+  @switch (historyState()) {
+    @case ('loading') { <div class="state" role="status"><mat-spinner diameter="22"></mat-spinner> Loading…</div> }
+    @case ('error') {
+      <div class="state error" role="alert">Couldn't load recovery requests.
+        <button type="button" class="link-btn" (click)="loadHistory()">Try again</button>
+      </div>
+    }
+    @default {
+      @if (history().length === 0) {
+        <div class="state empty">No recovery requests.</div>
+      } @else {
+        <div class="table-scroll">
+          <table class="grid">
+            <thead>
+              <tr>
+                <th scope="col">Asked</th>
+                <th scope="col">Aisle / source</th>
+                <th scope="col">Type</th>
+                <th scope="col">Gap</th>
+                <th scope="col" class="num">Hours (got / asked)</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (h of history(); track h.id) {
+                <tr>
+                  <td data-label="Asked">{{ apiDate(h.requested_at) | date: 'dd MMM, HH:mm' }}</td>
+                  <td data-label="Aisle / source">{{ h.object_name }}</td>
+                  <td data-label="Type">{{ h.recovery_type_display }}</td>
+                  <td data-label="Gap">{{ apiDate(h.missing_from) | date: 'dd MMM HH:mm' }}
+                    @if (h.missing_to) { – {{ apiDate(h.missing_to) | date: 'dd MMM HH:mm' }} }</td>
+                  <td data-label="Hours" class="num">{{ h.recovered_slots }} / {{ h.expected_slots }}
+                    @if (h.error_slots) { <span class="muted">({{ h.error_slots }} no data)</span> }</td>
+                  <td data-label="Status"><span [class]="'req ' + h.status">{{ h.status.replace('_', ' ') }}</span>
+                    @if (h.attempt > 1) { <span class="muted"> · try {{ h.attempt }}</span> }
+                    @if (h.failed_reason) { <div class="err">{{ h.failed_reason }}</div> }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <span>{{ historyOffset() + 1 }}–{{ historyOffset() + history().length }} of {{ historyCount() }}</span>
+          <button type="button" class="link-btn" (click)="page(-1)" [disabled]="historyOffset() === 0">Newer</button>
+          <button type="button" class="link-btn" (click)="page(1)"
+                  [disabled]="historyOffset() + pageSize >= historyCount()">Older</button>
+        </div>
+      }
+    }
+  }
+</section>

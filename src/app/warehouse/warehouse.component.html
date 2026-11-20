@@ -26,6 +26,10 @@
                 (click)="openSpread()" title="Spread catch-up hours (gateway gaps) over their missing hours">
           Spread catch-up
         </button>
+        <button type="button" class="btn btn-float btn-primary" style="margin-left: 30px !important;"
+                (click)="openSyncStatus()" title="Is every aisle sending its data? Recovery requests for the gaps">
+          Data sync
+        </button>
       }
       @if (customerOnly) {
         <button  class="btn btn-float btn-primary" style="margin-left: 30px !important;">
@@ -206,6 +210,11 @@
               <app-alarm [siteId]="alarmSiteId" [siteName]="sitename" [canSpread]="user_type == '1'"
                          [canConfigure]="user_type == '1'" (settings)="openAlarmSettings()"
                          (spread)="openSpread($event)" (closed)="AlarmTableClose()"></app-alarm>
+            }
+            <!--Data sync / recovery status (Super Admin)-->
+            @if (showSyncStatus) {
+              <app-sync-status id="sync-status" [siteId]="alarmSiteId" [siteName]="sitename"
+                               (closed)="showSyncStatus = false"></app-sync-status>
             }
             <!--Alarm settings (Super Admin)-->
             @if (showAlarmSettings) {

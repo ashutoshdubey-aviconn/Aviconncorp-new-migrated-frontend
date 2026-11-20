@@ -1,0 +1,59 @@
+.hint, .summary { margin: 0; padding: 10px 12px 0; color: var(--alarm-muted); font-size: 13px; text-align: left; }
+.summary { padding-bottom: 4px; }
+.sub { padding: 0 12px; display: flex; align-items: center; gap: 12px; }
+.table-scroll { padding: 0 12px 12px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 12px 0; }
+.chips button {
+  background: transparent;
+  color: var(--alarm-text);
+  border: 1px solid #555;
+  border-radius: 14px;
+  padding: 3px 10px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+}
+.chips button.active { background: var(--alarm-accent); border-color: var(--alarm-accent); color: #fff; }
+.chips .n { font-weight: 600; font-variant-numeric: tabular-nums; margin-left: 4px; }
+.chips button:focus-visible, .history-filter:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* State colours: problems red / amber, recovery in progress blue, fine green. */
+.state-badge, .req { font-weight: 600; white-space: nowrap; text-transform: capitalize; }
+.state-badge.failed, .state-badge.missing, .req.failed, .req.timeout { color: var(--prio-high); }
+.state-badge.late, .req.requested { color: var(--prio-medium); }
+.state-badge.recovery_requested, .state-badge.recovery_received, .req.response_received, .req.applied { color: #7cb5ec; }
+.state-badge.recovered, .state-badge.healthy, .req.verified { color: var(--prio-low); }
+.state-badge.unknown { color: var(--alarm-muted); }
+
+.sync tr.problem td:first-child { box-shadow: inset 3px 0 0 var(--prio-high); }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; overflow-wrap: anywhere; }
+.gap { font-size: 13px; }
+.muted { color: var(--alarm-muted); font-size: 12px; }
+.err { color: var(--prio-high); font-size: 12px; overflow-wrap: anywhere; }
+.tag {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border: 1px solid #555;
+  border-radius: 10px;
+  color: var(--alarm-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.tag.warn { border-color: var(--prio-medium); color: var(--prio-medium); }
+
+.history-filter {
+  background: var(--alarm-surface);
+  border: 1px solid #555;
+  color: var(--alarm-text);
+  color-scheme: dark;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 13px;
+}
+.pager { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 0 12px 12px; color: var(--alarm-muted); font-size: 13px; }
+.pager .link-btn:disabled { opacity: 0.4; cursor: default; text-decoration: none; }
+
+/* Gap of a row that is in sync again: history, dimmed. */
+.gap.past, .gap.past .err { opacity: 0.6; }

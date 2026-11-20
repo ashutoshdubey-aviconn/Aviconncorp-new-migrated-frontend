@@ -28,6 +28,7 @@ import { MatListModule } from '@angular/material/list';
 import { AlarmComponent } from '../alarm/alarm.component';
 import { CatchUpSpreadComponent } from '../alarm/catch-up-spread.component';
 import { AlarmSettingsComponent } from '../alarm/alarm-settings.component';
+import { SyncStatusComponent } from '../alarm/sync-status.component';
 import { HighchartsStandaloneComponent } from '../highcharts/highcharts-standalone.component';
 import { SHARED_MAT_MODULES } from '../shared/material-imports';
 import { estimatedSubtitle, markEstimatedHours } from '../shared/estimated-hours';
@@ -65,7 +66,7 @@ export interface KeyValueIf {
   templateUrl: './warehouse.component.html',
   styleUrls: ['./warehouse.component.css'],
   standalone: true,
-  imports: [ReactiveFormsModule, FormsModule, MatTableModule, MatPaginatorModule, MatSortModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDatepickerModule, MatNativeDateModule, MatButtonModule, MatIconModule, MatMenuModule, MatSidenavModule, MatToolbarModule, MatListModule, HighchartsStandaloneComponent, AlarmComponent, CatchUpSpreadComponent, AlarmSettingsComponent, ...SHARED_MAT_MODULES]
+  imports: [ReactiveFormsModule, FormsModule, MatTableModule, MatPaginatorModule, MatSortModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDatepickerModule, MatNativeDateModule, MatButtonModule, MatIconModule, MatMenuModule, MatSidenavModule, MatToolbarModule, MatListModule, HighchartsStandaloneComponent, AlarmComponent, CatchUpSpreadComponent, AlarmSettingsComponent, SyncStatusComponent, ...SHARED_MAT_MODULES]
 })
 
 
@@ -309,6 +310,13 @@ export class WarehouseComponent implements OnInit {
       this.showSpread = true;
       setTimeout(() => document.getElementById('catch-up-spread')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     });
+  }
+
+  /** Data sync panel (Super Admin): sync state per aisle / source and recovery requests (syncStatus/, recoveryHistory/). */
+  showSyncStatus = false;
+  openSyncStatus() {
+    this.showSyncStatus = true;
+    setTimeout(() => document.getElementById('sync-status')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   }
 
   /** Alarm settings panel (Super Admin): Auto / Manual / Off per alarm type (alarmSettings/ API). */
