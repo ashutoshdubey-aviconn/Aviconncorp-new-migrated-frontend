@@ -538,10 +538,11 @@ export class AlarmApiService {
       .pipe(map(r => r?.data ?? []));
   }
 
-  /** Gateway online list (online = data in the last hour). Public endpoint. */
+  /** Gateway list with health (online / offline / Gateway Service issue). Super Admin only (token). */
   gatewayStatus(limit = 100, offset = 0): Observable<Page<GatewayStatus>> {
     const params = new HttpParams().set('limit', limit).set('offset', offset);
-    return this.http.get<Page<GatewayStatus>>(this.baseUrl + 'gateway-status/', { params });
+    // Super Admin only since 21 Nov: send the token like the other alarm calls.
+    return this.http.get<Page<GatewayStatus>>(this.baseUrl + 'gateway-status/', { ...this.authOptions(), params });
   }
 
   /** Meter disconnect / reconnect events (input of alarm 14). */

@@ -17,6 +17,7 @@ describe('GatewayStatusComponent', () => {
       providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations()],
     }).compileComponents();
 
+    localStorage.setItem('token', 'test-token');
     fixture = TestBed.createComponent(GatewayStatusComponent);
     component = fixture.componentInstance;
     http = TestBed.inject(HttpTestingController);
@@ -24,6 +25,7 @@ describe('GatewayStatusComponent', () => {
 
     const req = http.expectOne(r => r.url === environment.alarmApiUrl + 'gateway-status/');
     expect(req.request.method).toBe('GET');
+    expect(req.request.headers.get('Authorization')).toMatch(/^Token /);
     req.flush({
       status: 200, count: 4, limit: 1000, offset: 0,
       results: [
