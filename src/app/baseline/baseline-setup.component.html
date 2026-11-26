@@ -61,6 +61,11 @@
         }
         <h3 class="sub">{{ p.aisles.length }} aisles · samples {{ shortDay(p.sample_from) }} – {{ shortDay(p.sample_to) }}
           · applies from {{ effectiveFrom() || p.effective_from }}</h3>
+        @if (p.notes?.length) {
+          <ul class="notes" role="status">
+            @for (n of p.notes; track n) { <li><i class="fa fa-info-circle" aria-hidden="true"></i> {{ n }}</li> }
+          </ul>
+        }
         <p class="hint">Site operation hours now: {{ currentHours() }}
           @if (p.operation_hours?.new; as n) { · after Set baseline: <b>{{ n.hours }} h@if (n.start) { ({{ n.start }}–{{ n.end }})}</b> }
         </p>
@@ -81,6 +86,9 @@
                 <tr [class.warn]="a.warnings.length">
                   <td data-label="Aisle">{{ a.aisle_name }}
                     @if (!a.is_active) { <span class="badge">will be activated</span> }
+                    @if (a.data_site_id && a.data_site_id !== p.site_id) {
+                      <div class="note">data on site {{ a.data_site_id }} ({{ a.data_site_name }})</div>
+                    }
                   </td>
                   @for (d of days(); track d) {
                     <td class="num">{{ a.days[d] === null || a.days[d] === undefined ? '-' : (a.days[d] | number:'1.2-2') }}</td>

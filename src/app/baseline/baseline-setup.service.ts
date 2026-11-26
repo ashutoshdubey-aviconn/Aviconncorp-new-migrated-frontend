@@ -17,6 +17,9 @@ export interface BaselineAisle {
   hours?: number;
   /** baseline / hours (kWh per hour). */
   hourly_baseline?: number | null;
+  /** Physical site holding this aisle's readings and baselines (differs on merged sites). */
+  data_site_id?: number;
+  data_site_name?: string;
   warnings: string[];
 }
 
@@ -36,7 +39,9 @@ export interface BaselinePlan {
   aisles: BaselineAisle[];
   site_total: number;
   /** The site's operation hours now, and the new ones sent with this request (null = keep). */
-  operation_hours?: { current: OperationHours; new: OperationHours | null };
+  operation_hours?: { current: OperationHours; new: OperationHours | null; site_ids?: number[] };
+  /** Information shown before Set baseline (merged-site data, hours that also change other aisles). */
+  notes?: string[];
   /** Block apply until resolved (override a value or change the start date). */
   errors: string[];
 }

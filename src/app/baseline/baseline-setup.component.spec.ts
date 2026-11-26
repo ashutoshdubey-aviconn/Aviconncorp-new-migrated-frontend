@@ -166,4 +166,13 @@ describe('BaselineSetupComponent', () => {
     expect(cmp.opHours()).toBe('10');
     expect(el.textContent).toContain('Site operation hours now: 10 h (09:00–19:00)');
   });
+  it('shows where a merged aisle\'s data is and the plan notes', () => {
+    const body = structuredClone(PREVIEW);
+    body.plan.aisles[0].data_site_id = 195;
+    body.plan.aisles[0].data_site_name = 'Yusen Vizag';
+    body.plan.notes = ['MTS-FANS(G+3): shown under this site, data on site 195 (Yusen Vizag); baselines are saved there'];
+    calculate(body);
+    expect(el.textContent).toContain('data on site 195 (Yusen Vizag)');
+    expect(el.textContent).toContain('baselines are saved there');
+  });
 });
