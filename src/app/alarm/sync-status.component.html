@@ -1,13 +1,13 @@
 <section class="alarm-panel" aria-labelledby="sync-status-title">
   <header class="alarm-header">
-    <h2 id="sync-status-title"><i class="fa fa-exchange" aria-hidden="true"></i> Data sync
+    <h2 id="sync-status-title"><i class="fa fa-exchange" aria-hidden="true"></i> Sync/Recovery Status
       @if (siteName()) { <span class="site">· {{ siteName() }}</span> }
     </h2>
     <div class="actions">
-      <button type="button" class="icon-btn" (click)="load()" aria-label="Reload data sync" title="Reload">
+      <button type="button" class="icon-btn" (click)="load()" aria-label="Reload sync/recovery status" title="Reload">
         <i class="fa fa-refresh" aria-hidden="true"></i>
       </button>
-      <button type="button" class="icon-btn" (click)="closed.emit()" aria-label="Close data sync" title="Close">
+      <button type="button" class="icon-btn" (click)="closed.emit()" aria-label="Close sync/recovery status" title="Close">
         <i class="fa fa-times" aria-hidden="true"></i>
       </button>
     </div>
@@ -21,10 +21,10 @@
 
   @switch (state()) {
     @case ('loading') {
-      <div class="state" role="status"><mat-spinner diameter="28"></mat-spinner> Loading data sync…</div>
+      <div class="state" role="status"><mat-spinner diameter="28"></mat-spinner> Loading sync/recovery status…</div>
     }
     @case ('error') {
-      <div class="state error" role="alert">Couldn't load data sync: {{ error() }}
+      <div class="state error" role="alert">Couldn't load sync/recovery status: {{ error() }}
         <button type="button" class="link-btn" (click)="load()">Try again</button>
       </div>
     }

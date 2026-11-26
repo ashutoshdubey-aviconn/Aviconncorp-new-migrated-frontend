@@ -24,11 +24,11 @@
       @if (user_type == '1') {
         <button type="button" class="btn btn-float btn-primary" style="margin-left: 30px !important;"
                 (click)="openSpread()" title="Spread catch-up hours (gateway gaps) over their missing hours">
-          Spread catch-up
+          Consumption Spike Spread
         </button>
         <button type="button" class="btn btn-float btn-primary" style="margin-left: 30px !important;"
                 (click)="openSyncStatus()" title="Is every aisle sending its data? Recovery requests for the gaps">
-          Data sync
+          Sync/Recovery Status
         </button>
       }
       @if (customerOnly) {
@@ -223,8 +223,8 @@
             }
             <!--Catch-up spread (Super Admin)-->
             @if (showSpread) {
-              <app-catch-up-spread id="catch-up-spread" [siteId]="alarmSiteId" [siteName]="sitename"
-                                   [initialDay]="spreadDay" (closed)="showSpread = false"></app-catch-up-spread>
+              <app-consumption-spike-spread id="consumption-spike-spread" [siteId]="alarmSiteId" [siteName]="sitename"
+                                   [initialDay]="spreadDay" (closed)="showSpread = false"></app-consumption-spike-spread>
             }
             <!--power-status and customer power-status start-->
             <div class="row mt-4">

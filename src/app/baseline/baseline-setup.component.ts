@@ -18,7 +18,7 @@ const MAX_SAMPLE_DAYS = 31;
 @Component({
   selector: 'app-baseline-setup',
   templateUrl: './baseline-setup.component.html',
-  styleUrls: ['../alarm/alarm.component.css', '../alarm/catch-up-spread.component.css', './baseline-setup.component.css'],
+  styleUrls: ['../alarm/alarm.component.css', '../alarm/consumption-spike-spread.component.css', './baseline-setup.component.css'],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DecimalPipe, MatProgressSpinnerModule],

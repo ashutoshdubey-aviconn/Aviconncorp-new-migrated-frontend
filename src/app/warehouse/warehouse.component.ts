@@ -26,7 +26,7 @@ import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatListModule } from '@angular/material/list';
 import { AlarmComponent } from '../alarm/alarm.component';
-import { CatchUpSpreadComponent } from '../alarm/catch-up-spread.component';
+import { ConsumptionSpikeSpreadComponent } from '../alarm/consumption-spike-spread.component';
 import { AlarmSettingsComponent } from '../alarm/alarm-settings.component';
 import { SyncStatusComponent } from '../alarm/sync-status.component';
 import { HighchartsStandaloneComponent } from '../highcharts/highcharts-standalone.component';
@@ -66,7 +66,7 @@ export interface KeyValueIf {
   templateUrl: './warehouse.component.html',
   styleUrls: ['./warehouse.component.css'],
   standalone: true,
-  imports: [ReactiveFormsModule, FormsModule, MatTableModule, MatPaginatorModule, MatSortModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDatepickerModule, MatNativeDateModule, MatButtonModule, MatIconModule, MatMenuModule, MatSidenavModule, MatToolbarModule, MatListModule, HighchartsStandaloneComponent, AlarmComponent, CatchUpSpreadComponent, AlarmSettingsComponent, SyncStatusComponent, ...SHARED_MAT_MODULES]
+  imports: [ReactiveFormsModule, FormsModule, MatTableModule, MatPaginatorModule, MatSortModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDatepickerModule, MatNativeDateModule, MatButtonModule, MatIconModule, MatMenuModule, MatSidenavModule, MatToolbarModule, MatListModule, HighchartsStandaloneComponent, AlarmComponent, ConsumptionSpikeSpreadComponent, AlarmSettingsComponent, SyncStatusComponent, ...SHARED_MAT_MODULES]
 })
 
 
@@ -308,7 +308,7 @@ export class WarehouseComponent implements OnInit {
     this.showSpread = false;
     setTimeout(() => {
       this.showSpread = true;
-      setTimeout(() => document.getElementById('catch-up-spread')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      setTimeout(() => document.getElementById('consumption-spike-spread')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     });
   }
 

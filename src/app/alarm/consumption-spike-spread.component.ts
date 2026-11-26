@@ -17,14 +17,14 @@ type LoadState = 'idle' | 'loading' | 'ready' | 'error';
  * Confirmations are inline (no browser dialogs).
  */
 @Component({
-  selector: 'app-catch-up-spread',
-  templateUrl: './catch-up-spread.component.html',
-  styleUrls: ['./alarm.component.css', './catch-up-spread.component.css'],
+  selector: 'app-consumption-spike-spread',
+  templateUrl: './consumption-spike-spread.component.html',
+  styleUrls: ['./alarm.component.css', './consumption-spike-spread.component.css'],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DecimalPipe, MatProgressSpinnerModule],
 })
-export class CatchUpSpreadComponent implements OnInit {
+export class ConsumptionSpikeSpreadComponent implements OnInit {
   private readonly api = inject(AlarmApiService);
   private readonly destroyRef = inject(DestroyRef);
 

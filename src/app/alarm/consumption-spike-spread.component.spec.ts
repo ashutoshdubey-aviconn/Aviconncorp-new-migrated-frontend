@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { environment } from 'src/environments/environment';
 
-import { CatchUpSpreadComponent } from './catch-up-spread.component';
+import { ConsumptionSpikeSpreadComponent } from './consumption-spike-spread.component';
 import { CatchUpSpreadResult } from './alarm-api.service';
 
 const api = environment.alarmApiUrl;
@@ -36,17 +36,17 @@ const PREVIEW: CatchUpSpreadResult = {
   applied_spreads: [],
 };
 
-describe('CatchUpSpreadComponent', () => {
-  let fixture: ComponentFixture<CatchUpSpreadComponent>;
+describe('ConsumptionSpikeSpreadComponent', () => {
+  let fixture: ComponentFixture<ConsumptionSpikeSpreadComponent>;
   let http: HttpTestingController;
   let el: HTMLElement;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [CatchUpSpreadComponent],
+      imports: [ConsumptionSpikeSpreadComponent],
       providers: [provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
-    fixture = TestBed.createComponent(CatchUpSpreadComponent);
+    fixture = TestBed.createComponent(ConsumptionSpikeSpreadComponent);
     fixture.componentRef.setInput('siteId', 114);
     fixture.componentRef.setInput('initialDay', '2026-11-16');
     http = TestBed.inject(HttpTestingController);

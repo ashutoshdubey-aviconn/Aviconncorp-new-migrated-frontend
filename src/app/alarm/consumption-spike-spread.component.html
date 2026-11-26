@@ -1,13 +1,13 @@
 <section class="alarm-panel" aria-labelledby="catch-up-title">
   <header class="alarm-header">
-    <h2 id="catch-up-title"><i class="fa fa-random" aria-hidden="true"></i> Spread catch-up
+    <h2 id="catch-up-title"><i class="fa fa-random" aria-hidden="true"></i> Consumption Spike Spread
       @if (siteName()) { <span class="site">· {{ siteName() }}</span> }
     </h2>
     <div class="actions">
       <button type="button" class="icon-btn" (click)="preview()" aria-label="Refresh preview" title="Refresh">
         <i class="fa fa-refresh" aria-hidden="true"></i>
       </button>
-      <button type="button" class="icon-btn" (click)="closed.emit()" aria-label="Close spread catch-up" title="Close">
+      <button type="button" class="icon-btn" (click)="closed.emit()" aria-label="Close consumption spike spread" title="Close">
         <i class="fa fa-times" aria-hidden="true"></i>
       </button>
     </div>
