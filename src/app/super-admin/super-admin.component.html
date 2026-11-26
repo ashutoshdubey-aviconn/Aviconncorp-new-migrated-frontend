@@ -100,11 +100,11 @@
         <div class="panel-heading alarm-heading">
           <span><i class="fa fa-bell"></i> Active Alarms <small>(last 30 days)</small></span>
           <input class="alarm-filter" type="search" placeholder="Filter by customer, site, alarm…"
-                 aria-label="Filter alarms" (input)="applyAlarmFilter($any($event.target).value)">
+                 aria-label="Filter alarms" [value]="alarmFilter" (input)="applyAlarmFilter($any($event.target).value)">
         </div>
         <div class="chart-body customer-table">
           <div class="example-container mat-elevation-z8">
-            <mat-table [dataSource]="alarmDataSource" matSort matSortActive="lastSeen" matSortDirection="desc" class="alarm-table">
+            <mat-table [dataSource]="alarmDataSource" matSort matSortActive="lastSeen" matSortDirection="desc" class="alarm-table" (matSortChange)="saveAlarmTable()">
               <ng-container matColumnDef="custName">
                 <mat-header-cell *matHeaderCellDef mat-sort-header> Customer </mat-header-cell>
                 <mat-cell *matCellDef="let row" data-label="Customer"> {{row.custName}} </mat-cell>
@@ -158,7 +158,7 @@
               <div class="alarm-empty">No active alarms.</div>
             }
 
-            <mat-paginator [pageSizeOptions]="[5, 10, 20, 50]" showFirstLastButtons></mat-paginator>
+            <mat-paginator [pageSizeOptions]="[5, 10, 20, 50]" showFirstLastButtons (page)="saveAlarmTable()"></mat-paginator>
           </div>
         </div>
       </div>
@@ -187,11 +187,11 @@
         <div class="chart-body">
           <div class="example-header" fxLayout="row">     
             <mat-form-field >
-              <input matInput class="matInputFilterBar" (keyup)="applyFilter($event.target.value)" placeholder="Search" autocomplete="off">
+              <input matInput class="matInputFilterBar" [value]="customerFilter" (keyup)="applyFilter($event.target.value)" placeholder="Search" autocomplete="off">
             </mat-form-field>
           </div>
           <div class="example-container mat-elevation-z8">
-            <mat-table [dataSource]="dataSource" matSort>
+            <mat-table [dataSource]="dataSource" matSort (matSortChange)="saveCustomerTable()">
 
               <ng-container matColumnDef="custId">
                 <mat-header-cell *matHeaderCellDef mat-sort-header > Customer's ID </mat-header-cell>
@@ -232,7 +232,7 @@
               <mat-row style="cursor: pointer;" *matRowDef="let row; columns: customerDisplayedColumns;" (click)="openCustDashboard(row)">
               </mat-row>
             </mat-table>
-            <mat-paginator [pageSizeOptions]="[5, 10, 20]" showFirstLastButtons></mat-paginator>
+            <mat-paginator [pageSizeOptions]="[5, 10, 20]" showFirstLastButtons (page)="saveCustomerTable()"></mat-paginator>
           
           </div>
         </div>

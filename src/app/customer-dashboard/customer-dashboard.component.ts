@@ -15,6 +15,7 @@ import { HighchartsStandaloneComponent } from '../highcharts/highcharts-standalo
 import { SHARED_MAT_MODULES } from '../shared/material-imports';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
+import { applyTableState, loadTableState, saveTableState } from '../shared/table-state';
 import { MatSort } from '@angular/material/sort';
 import { from } from 'rxjs';
 import Highcharts from 'highcharts/es-modules/masters/highcharts.src.js';
@@ -103,43 +104,21 @@ export class CustomerDashboardComponent {
     if (s && this.dataSource1) this.dataSource1.sort = s;
   }
 
-  /*
-   * Site table state (page, rows per page, search, sort) per customer, kept for the
-   * browser tab, so coming back from a site opens the same page of the table
-   * (before it always started on page 1). Added 2026-11-26.
-   */
-  private static readonly SITE_TABLE_KEY = 'customerSiteTable';
+  /* Site table state (page, rows per page, search, sort) per customer, kept for the tab,
+   * so coming back from a site opens the same page of the table (2026-11-26). */
   siteFilter = '';
 
   private get tableCustomer(): string {
     return this.user_type == '1' ? String(localStorage.getItem('id')) : String(this.user_id);
   }
 
-  private savedSiteTable(): { pageIndex: number; pageSize: number; filter: string; active: string; direction: 'asc' | 'desc' | '' } | null {
-    try {
-      const saved = JSON.parse(sessionStorage.getItem(CustomerDashboardComponent.SITE_TABLE_KEY) ?? 'null');
-      return saved && saved.customer === this.tableCustomer ? saved : null;
-    } catch {
-      return null;
-    }
-  }
-
   saveSiteTable() {
-    try {
-      sessionStorage.setItem(CustomerDashboardComponent.SITE_TABLE_KEY, JSON.stringify({
-        customer: this.tableCustomer,
-        pageIndex: this.paginator?.pageIndex ?? 0,
-        pageSize: this.paginator?.pageSize ?? 5,
-        filter: this.siteFilter,
-        active: this.sort?.active ?? '',
-        direction: this.sort?.direction ?? '',
-      }));
-    } catch { /* storage blocked: the table just starts on page 1 */ }
+    saveTableState('customerSites', this.paginator, this.sort, this.siteFilter, this.tableCustomer);
   }
 
   /** Before the paginator / sort are given to the data source, so it uses them on the first render. */
   private restoreSiteTable() {
-    const saved = this.savedSiteTable();
+    const saved = loadTableState('customerSites', this.tableCustomer);
     if (!saved) {
       return;
     }
@@ -147,14 +126,7 @@ export class CustomerDashboardComponent {
       this.siteFilter = saved.filter;
       this.dataSource.filter = saved.filter;
     }
-    if (this.sort && saved.active) {
-      this.sort.active = saved.active;
-      this.sort.direction = saved.direction;
-    }
-    if (this.paginator) {
-      this.paginator.pageSize = saved.pageSize;
-      this.paginator.pageIndex = saved.pageIndex;
-    }
+    applyTableState(saved, this.paginator, this.sort);
   }
 
   applySiteFilter(filterValue: string) {

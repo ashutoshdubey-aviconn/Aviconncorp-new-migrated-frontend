@@ -21,6 +21,7 @@ import { Router } from '@angular/router';
 //--------------------new---------------------------------
 import { MatTableDataSource, MatTable } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
+import { applyTableState, loadTableState, saveTableState } from '../shared/table-state';
 import { MatSort } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
 import { MatPaginatorModule } from '@angular/material/paginator';
@@ -85,10 +86,26 @@ export class SuperAdminComponent {
   alarmsLoaded = false;
   private readonly alarmApi = inject(AlarmApiService);
 
+  /* Where the alarm and customer tables were left (page, rows per page, search, sort),
+   * kept for the tab, so coming back from a customer opens them there (2026-11-26). */
+  alarmFilter = '';
+  customerFilter = '';
+
+  saveAlarmTable() {
+    saveTableState('homeAlarms', this.paginator.toArray()[0], this.sort.toArray()[0], this.alarmFilter);
+  }
+
+  saveCustomerTable() {
+    saveTableState('homeCustomers', this.paginator.toArray()[1], this.sort.toArray()[1], this.customerFilter);
+  }
+
   applyAlarmFilter(value: string) {
+    this.alarmFilter = value.trim().toLowerCase();
     if (this.alarmDataSource) {
-      this.alarmDataSource.filter = value.trim().toLowerCase();
+      this.alarmDataSource.filter = this.alarmFilter;
+      this.paginator.toArray()[0]?.firstPage();
     }
+    this.saveAlarmTable();
   }
   // @ViewChild(MatPaginator) paginator: MatPaginator;
   // @ViewChild(MatSort) sort: MatSort;
@@ -112,7 +129,10 @@ export class SuperAdminComponent {
   serializedDate = new UntypedFormControl((new Date()).toISOString());
 
   applyFilter(filterValue: string) {
-    this.dataSource.filter = filterValue.trim().toLowerCase();
+    this.customerFilter = filterValue.trim().toLowerCase();
+    this.dataSource.filter = this.customerFilter;
+    this.paginator.toArray()[1]?.firstPage();
+    this.saveCustomerTable();
   }
 
 
@@ -179,6 +199,12 @@ export class SuperAdminComponent {
             alarmPriority: a.priority || PRIORITY_LABELS[a.Alarm_priority] || 'High',
           })));
         this.alarmDataSource = new MatTableDataSource(rows);
+        const savedAlarms = loadTableState('homeAlarms');
+        if (savedAlarms) {
+          this.alarmFilter = savedAlarms.filter;
+          this.alarmDataSource.filter = savedAlarms.filter;
+          applyTableState(savedAlarms, this.paginator.toArray()[0], this.sort.toArray()[0]);
+        }
         this.alarmDataSource.paginator = this.paginator.toArray()[0];
         this.alarmDataSource.sort = this.sort.toArray()[0];
         this.alarmsLoaded = true;
@@ -208,6 +234,12 @@ export class SuperAdminComponent {
           })
         }
         this.dataSource = new MatTableDataSource(customerData);
+        const savedCustomers = loadTableState('homeCustomers');
+        if (savedCustomers) {
+          this.customerFilter = savedCustomers.filter;
+          this.dataSource.filter = savedCustomers.filter;
+          applyTableState(savedCustomers, this.paginator.toArray()[1], this.sort.toArray()[1]);
+        }
         this.dataSource.paginator = this.paginator.toArray()[1];
         this.dataSource.sort = this.sort.toArray()[1];
       },

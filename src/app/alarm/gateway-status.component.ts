@@ -5,6 +5,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
 import { MatSort, MatSortModule } from '@angular/material/sort';
+import { applyTableState, loadTableState, saveTableState } from '../shared/table-state';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { AlarmApiService, GatewayHealth, GatewayStatus } from './alarm-api.service';
 
@@ -64,9 +65,27 @@ export class GatewayStatusComponent implements OnInit, AfterViewInit {
     this.load();
   }
 
+  /** Saved page to open once the gateways are loaded (an empty table clamps it to page 1). */
+  private pendingPageIndex: number | null = null;
+
   ngAfterViewInit(): void {
+    // Where the table was left (status button, search, sort, page), kept for the tab (2026-11-26).
+    const saved = loadTableState('homeGateways');
+    if (saved) {
+      const status = saved.extra?.['status'] as StatusFilter | undefined;
+      if (status) this.statusFilter.set(status);
+      this.search.set(saved.filter);
+      this.dataSource.filter = JSON.stringify({ status: this.statusFilter(), text: this.search() });
+      applyTableState({ ...saved, pageIndex: 0 }, this.paginator, this.sort);
+      this.pendingPageIndex = saved.pageIndex;
+    }
     if (this.paginator) this.dataSource.paginator = this.paginator;
     if (this.sort) this.dataSource.sort = this.sort;
+  }
+
+  saveTable(): void {
+    if (this.pendingPageIndex !== null) return;   // not restored yet: keep the saved page
+    saveTableState('homeGateways', this.paginator, this.sort, this.search(), '', { status: this.statusFilter() });
   }
 
   load(): void {
@@ -80,9 +99,20 @@ export class GatewayStatusComponent implements OnInit, AfterViewInit {
           this.gateways.set(rows);
           this.dataSource.data = rows;
           this.state.set('ready');
+          this.restorePage();
         },
         error: () => this.state.set('error'),
       });
+  }
+
+  private restorePage(): void {
+    const pageIndex = this.pendingPageIndex;
+    this.pendingPageIndex = null;
+    if (!pageIndex || !this.paginator) return;
+    const last = Math.max(0, Math.ceil(this.dataSource.filteredData.length / this.paginator.pageSize) - 1);
+    this.paginator.pageIndex = Math.min(pageIndex, last);
+    this.paginator.page.emit({ pageIndex: this.paginator.pageIndex, pageSize: this.paginator.pageSize,
+                               length: this.dataSource.filteredData.length });
   }
 
   label(g: GatewayStatus): string {
@@ -113,5 +143,6 @@ export class GatewayStatusComponent implements OnInit, AfterViewInit {
   private applyFilter(): void {
     this.dataSource.filter = JSON.stringify({ status: this.statusFilter(), text: this.search() });
     this.paginator?.firstPage();
+    this.saveTable();
   }
 }

@@ -18,6 +18,7 @@ describe('GatewayStatusComponent', () => {
     }).compileComponents();
 
     localStorage.setItem('token', 'test-token');
+    sessionStorage.removeItem('tableState:homeGateways');   // each test starts on page 1
     fixture = TestBed.createComponent(GatewayStatusComponent);
     component = fixture.componentInstance;
     http = TestBed.inject(HttpTestingController);
@@ -40,7 +41,10 @@ describe('GatewayStatusComponent', () => {
     fixture.detectChanges();
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    sessionStorage.removeItem('tableState:homeGateways');
+  });
 
   it('counts online, offline and Gateway Service issue gateways', () => {
     expect(component.online()).toBe(2);
@@ -64,5 +68,29 @@ describe('GatewayStatusComponent', () => {
     component.setStatus('all');
     component.setSearch('acme');
     expect(component.dataSource.filteredData.map(g => g.gateway_id)).toEqual(['gw_a', 'gw_b']);
+  });
+
+  it('opens where the table was left (status, search, page) when it is shown again', () => {
+    component.setStatus('all');
+    component.setSearch('gw_');
+    component.paginator!.pageSize = 10;
+    component.paginator!.pageIndex = 2;
+    component.saveTable();
+
+    const again = TestBed.createComponent(GatewayStatusComponent);
+    again.detectChanges();
+    const rows = Array.from({ length: 25 }, (_, i) => ({
+      id: i + 1, gateway_id: `gw_${i + 1}`, latitude: null, longitude: null, status: true,
+      site_id: i + 1, site_name: `Site ${i + 1}`, customer_name: 'Acme',
+    }));
+    http.expectOne(r => r.url === environment.alarmApiUrl + 'gateway-status/')
+      .flush({ status: 200, count: 25, limit: 1000, offset: 0, results: rows });
+    again.detectChanges();
+
+    const restored = again.componentInstance;
+    expect(restored.search()).toBe('gw_');
+    expect(restored.statusFilter()).toBe('all');
+    expect(restored.paginator!.pageIndex).toBe(2);
+    expect(again.nativeElement.querySelectorAll('tr.mat-mdc-row:not(:has(.gw-empty))').length).toBe(5);
   });
 });
