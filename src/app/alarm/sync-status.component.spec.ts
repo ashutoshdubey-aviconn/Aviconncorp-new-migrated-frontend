@@ -32,7 +32,7 @@ describe('SyncStatusComponent', () => {
         status: 'failed', gateway_id: 'gw_1', object_name: 'Aisle 1', leg_id: '1', power_source: null,
         missing_from: '2026-11-20T05:00:00', missing_to: '2026-11-20T08:00:00', expected_slots: 4, recovered_slots: 0,
         error_slots: 0, attempt: 3, requested_at: '2026-11-20T09:00:00', response_received_at: null, applied_at: null,
-        verified_at: null, failed_reason: 'no answer', catch_up_at: null, is_active: true }] });
+        verified_at: null, failed_reason: 'no answer', spike_at: null, is_active: true }] });
   }
 
   beforeEach(async () => {

@@ -26,3 +26,12 @@
 .value-input.changed { border-color: var(--alarm-accent); }
 .note { color: var(--alarm-accent); font-size: 12px; }
 .grid tfoot th, .grid tfoot td { border-top: 2px solid var(--alarm-accent); text-align: right; }
+.toolbar .break { flex-basis: 100%; height: 0; }
+.toolbar input[type="time"], .hours-input {
+  background: var(--alarm-surface);
+  border: 1px solid #555;
+  color: var(--alarm-text);
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+.hours-input { width: 64px; text-align: right; }

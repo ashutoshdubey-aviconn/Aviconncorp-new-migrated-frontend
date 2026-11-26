@@ -81,4 +81,4 @@
   border-radius: 4px;
   white-space: nowrap;
 }
-.hour-chip.catch { border-color: var(--alarm-accent); }
+.hour-chip.spike { border-color: var(--alarm-accent); }

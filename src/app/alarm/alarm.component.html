@@ -94,9 +94,9 @@
                                 }
                                 @if (canSpread() && t.alarm_type === spikeAlarmType) {
                                   <td>
-                                    @if (isCatchUp(r)) {
+                                    @if (isSpikeHour(r)) {
                                       <button type="button" class="link-btn" (click)="spread.emit(dayOf(r))"
-                                              title="Spread this catch-up over its data gap">Spread…</button>
+                                              title="Spread this spike hour over its data gap">Spread…</button>
                                     }
                                   </td>
                                 }

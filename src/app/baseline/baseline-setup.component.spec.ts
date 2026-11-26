@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { environment } from 'src/environments/environment';
 
-import { BaselineSetupComponent } from './baseline-setup.component';
+import { BaselineSetupComponent, validateHours } from './baseline-setup.component';
 import { BaselineSetupResult } from './baseline-setup.service';
 
 const url = environment.alarmApiUrl + 'baselineSetup/';
@@ -123,5 +123,47 @@ describe('BaselineSetupComponent', () => {
     http.expectOne(url).flush({ status: 400, error: 'unknown site_id' }, { status: 400, statusText: 'Bad Request' });
     fixture.detectChanges();
     expect(el.textContent).toContain("Couldn't calculate: unknown site_id");
+  });
+  it('sends the site operation hours, shows the hourly baseline and prefills the current hours', () => {
+    cmp.setOpHours('12');
+    cmp.setOpStart('08:00');
+    cmp.setOpEnd('20:00');
+    fixture.detectChanges();
+    click('Calculate');
+    const req = http.expectOne(url);
+    expect(req.request.body.operation_hours).toEqual({ hours: 12, start: '08:00', end: '20:00' });
+    const body = structuredClone(PREVIEW);
+    body.plan.aisles[0].hours = 12;
+    body.plan.aisles[1].hours = 24;
+    body.plan.operation_hours = { current: { hours: null, start: null, end: null },
+      new: { hours: 12, start: '08:00', end: '20:00' } };
+    req.flush(body);
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Site operation hours now: not set');
+    expect(el.textContent).toContain('after Set baseline: 12 h (08:00–20:00)');
+    expect(el.textContent).toContain('12.647');  // 151.76 / 12
+    expect(el.textContent).toContain('÷ 24 h');  // EL aisle
+    click('Set baseline…');
+    expect(el.textContent).toContain('Site operation hours set to 12 h.');
+  });
+
+  it('checks the operation hours like the backend', () => {
+    expect(validateHours('', '', '')).toBeNull();
+    expect(validateHours('12', '20:00', '08:00')).toBeNull();  // across midnight
+    expect(validateHours('25', '', '')).toContain('1 to 24');
+    expect(validateHours('12', '08:00', '')).toContain('both start and end');
+    expect(validateHours('10', '08:00', '20:00')).toContain('is 12 h, not 10 h');
+    cmp.setOpHours('30');
+    fixture.detectChanges();
+    const calc = Array.from(el.querySelectorAll('button')).find(b => b.textContent?.includes('Calculate'))!;
+    expect(calc.disabled).toBeTrue();
+  });
+
+  it('prefills the fields with the site\'s current hours', () => {
+    const body = structuredClone(PREVIEW);
+    body.plan.operation_hours = { current: { hours: 10, start: '09:00', end: '19:00' }, new: null };
+    calculate(body);
+    expect(cmp.opHours()).toBe('10');
+    expect(el.textContent).toContain('Site operation hours now: 10 h (09:00–19:00)');
   });
 });

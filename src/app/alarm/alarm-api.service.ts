@@ -194,11 +194,11 @@ export interface MeterDisconnectionQuery {
 
 /** Alarm type id the backend raises for meter disconnects. */
 export const METER_DISCONNECT_ALARM_TYPE = 14;
-/** Consumption Spike: meter jump or catch-up hour (backend type 17). */
+/** Consumption Spike: meter jump or spike hour (backend type 17). */
 export const CONSUMPTION_SPIKE_ALARM_TYPE = 17;
 
 /** Dates are sent as YYYY/MM/DD. */
-// ---- /api/catchUpSpread/ (Super_Admin only) -------------------------------
+// ---- /api/consumptionSpikeSpread/ (Super_Admin only) -------------------------------
 
 /** Day total of one aisle before / after the spread. Dates are YYYY/MM/DD. */
 export interface SpreadDay {
@@ -207,12 +207,12 @@ export interface SpreadDay {
   after: number;
 }
 
-/** A catch-up hour (first hour after a data gap carrying the gap's energy) that can be spread. */
-export interface CatchUpPreview {
+/** A spike hour (first hour after a data gap carrying the gap's energy) that can be spread. */
+export interface SpikeHourPreview {
   leg_id: string;
   aisle_name: string;
   /** YYYY/MM/DD HH:mm */
-  catch_up_at: string;
+  spike_at: string;
   kwh: number;
   gap_from: string;
   gap_to: string;
@@ -231,8 +231,8 @@ export interface CatchUpPreview {
   warnings: string[];
 }
 
-/** A catch-up not offered yet: aisle not synced again, recovery running, or next hour not in. */
-export interface WaitingCatchUp {
+/** A spike hour not offered yet: aisle not synced again, recovery running, or next hour not in. */
+export interface WaitingSpikeHour {
   leg_id: string;
   aisle_name: string;
   at: string;
@@ -245,7 +245,7 @@ export interface WaitingCatchUp {
 export interface SpreadHour {
   /** YYYY-MM-DDTHH:MM:SS */
   at: string;
-  kind: 'empty' | 'no_data' | 'catch_up';
+  kind: 'empty' | 'no_data' | 'spike_hour';
   before: number | null;
   after: number;
 }
@@ -264,7 +264,7 @@ export interface AppliedSpread {
   id: number;
   leg_id: string;
   aisle_name: string;
-  catch_up_at: string;
+  spike_at: string;
   original_kwh: number;
   gap_from: string;
   hours: number;
@@ -282,17 +282,17 @@ export interface AppliedSpread {
   hours_detail?: SpreadHour[];
 }
 
-export interface CatchUpSpreadResult {
+export interface ConsumptionSpikeSpreadResult {
   status: number;
   applied: boolean;
-  catch_ups: CatchUpPreview[];
-  waiting?: WaitingCatchUp[];
+  spike_hours: SpikeHourPreview[];
+  waiting?: WaitingSpikeHour[];
   not_spreadable: NotSpreadable[];
   applied_spreads: AppliedSpread[];
-  spreads?: { id: number; leg_id: string; catch_up_at: string; hours: number; share_kwh: number; mode?: string }[];
+  spreads?: { id: number; leg_id: string; spike_at: string; hours: number; share_kwh: number; mode?: string }[];
 }
 
-export interface CatchUpUndoResult {
+export interface SpikeSpreadUndoResult {
   status: number;
   undone: number;
   hours_reverted?: number;
@@ -403,7 +403,7 @@ export interface RecoveryRequest {
   applied_at: string | null;
   verified_at: string | null;
   failed_reason: string | null;
-  catch_up_at: string | null;
+  spike_at: string | null;
   is_active: boolean;
 }
 
@@ -458,24 +458,24 @@ export class AlarmApiService {
   }
 
   /**
-   * Catch-up spread (Super_Admin): preview the catch-up hours of a site on a day,
+   * Consumption spike spread (Super_Admin): preview the spike hours of a site on a day,
    * or spread them when ``apply`` is true (``legs`` limits it to those aisles).
    * Errors come back as HTTP 400 with ``{error}``.
    */
-  catchUpSpread(siteId: number, day: Date, legs?: string[], apply = false): Observable<CatchUpSpreadResult> {
+  consumptionSpikeSpread(siteId: number, day: Date, legs?: string[], apply = false): Observable<ConsumptionSpikeSpreadResult> {
     const body: Record<string, unknown> = { site_id: siteId, day: toApiDate(day), apply };
     if (legs?.length) body['legs'] = legs;
-    return this.http.post<CatchUpSpreadResult>(this.baseUrl + 'catchUpSpread/', body, this.authOptions());
+    return this.http.post<ConsumptionSpikeSpreadResult>(this.baseUrl + 'consumptionSpikeSpread/', body, this.authOptions());
   }
 
-  /** Undo an applied spread within 5 days (restores the catch-up hour and the gap hours). */
-  undoCatchUpSpread(spreadId: number): Observable<CatchUpUndoResult> {
-    return this.http.post<CatchUpUndoResult>(this.baseUrl + 'catchUpSpread/', { undo: spreadId }, this.authOptions());
+  /** Undo an applied spread within 5 days (restores the spike hour and the gap hours). */
+  undoSpikeSpread(spreadId: number): Observable<SpikeSpreadUndoResult> {
+    return this.http.post<SpikeSpreadUndoResult>(this.baseUrl + 'consumptionSpikeSpread/', { undo: spreadId }, this.authOptions());
   }
 
-  /** Spreads of a site whose catch-up hour is between two days (at most 92 days), with their hours. */
+  /** Spreads of a site whose spike hour is between two days (at most 92 days), with their hours. */
   spreadHistory(siteId: number, from: Date, to: Date): Observable<SpreadHistory> {
-    return this.http.post<SpreadHistory>(this.baseUrl + 'catchUpSpread/',
+    return this.http.post<SpreadHistory>(this.baseUrl + 'consumptionSpikeSpread/',
       { site_id: siteId, history: true, from: toApiDate(from), to: toApiDate(to) }, this.authOptions());
   }
 

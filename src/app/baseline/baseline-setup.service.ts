@@ -13,7 +13,18 @@ export interface BaselineAisle {
   average: number | null;
   override: number | null;
   baseline: number | null;
+  /** Hours the daily baseline is spread over: 24 for EL aisles, else the NL operation hours. */
+  hours?: number;
+  /** baseline / hours (kWh per hour). */
+  hourly_baseline?: number | null;
   warnings: string[];
+}
+
+/** Site NL operation hours; start / end are HH:MM (null = not set). */
+export interface OperationHours {
+  hours: number | null;
+  start: string | null;
+  end: string | null;
 }
 
 export interface BaselinePlan {
@@ -24,6 +35,8 @@ export interface BaselinePlan {
   effective_from: string;
   aisles: BaselineAisle[];
   site_total: number;
+  /** The site's operation hours now, and the new ones sent with this request (null = keep). */
+  operation_hours?: { current: OperationHours; new: OperationHours | null };
   /** Block apply until resolved (override a value or change the start date). */
   errors: string[];
 }
@@ -47,14 +60,16 @@ export interface BaselineSetupRequest {
   legs?: string[];
   overrides?: Record<string, number>;
   site_manager?: { name?: string; contact?: string; email?: string };
+  /** Optional: set the site's NL operation hours (1-24; start and end together, span = hours). */
+  operation_hours?: { hours: number; start?: string; end?: string };
   apply: boolean;
 }
 
 /**
  * Automatic baseline setup (Super_Admin): POST baselineSetup/ previews the
  * per-aisle averages of chosen sample days and, with apply, sets the
- * baselines, aisles active, site live / baseline date / site manager and
- * backfills daily and hourly baseline and saving. Backend spec:
+ * baselines, aisles active, site live / baseline date / site manager /
+ * NL operation hours (optional) and backfills daily and hourly baseline and saving. Backend spec:
  * docs/consumption/BASELINE_SETUP_FRONTEND.md in the backend repo. Lives on
  * the same server as the alarm endpoints (environment.alarmApiUrl).
  */

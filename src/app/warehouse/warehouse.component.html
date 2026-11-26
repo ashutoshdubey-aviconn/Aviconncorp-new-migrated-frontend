@@ -23,7 +23,7 @@
       </button>
       @if (user_type == '1') {
         <button type="button" class="btn btn-float btn-primary" style="margin-left: 30px !important;"
-                (click)="openSpread()" title="Spread catch-up hours (gateway gaps) over their missing hours">
+                (click)="openSpread()" title="Spread spike hours (gateway gaps) over their missing hours">
           Consumption Spike Spread
         </button>
         <button type="button" class="btn btn-float btn-primary" style="margin-left: 30px !important;"
@@ -221,7 +221,7 @@
               <app-alarm-settings id="alarm-settings" [siteId]="alarmSiteId" [siteName]="sitename"
                                   (closed)="showAlarmSettings = false"></app-alarm-settings>
             }
-            <!--Catch-up spread (Super Admin)-->
+            <!--Consumption spike spread (Super Admin)-->
             @if (showSpread) {
               <app-consumption-spike-spread id="consumption-spike-spread" [siteId]="alarmSiteId" [siteName]="sitename"
                                    [initialDay]="spreadDay" (closed)="showSpread = false"></app-consumption-spike-spread>

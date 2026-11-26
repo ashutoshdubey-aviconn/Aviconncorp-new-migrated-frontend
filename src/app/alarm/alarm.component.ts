@@ -40,9 +40,9 @@ export class AlarmComponent implements OnInit {
   readonly siteId = input.required<number>();
   readonly siteName = input<string | null>(null);
   readonly closed = output<void>();
-  /** Super Admin: show "Spread…" on Consumption Spike catch-up rows. */
+  /** Super Admin: show "Spread…" on Consumption Spike rows caused by a spike hour. */
   readonly canSpread = input(false);
-  /** Day (YYYY-MM-DD) of a Consumption Spike row whose catch-up should be spread. */
+  /** Day (YYYY-MM-DD) of a Consumption Spike row whose spike hour should be spread. */
   readonly spread = output<string>();
   /** Super Admin: show the "Alarm settings" button. */
   readonly canConfigure = input(false);
@@ -58,9 +58,9 @@ export class AlarmComponent implements OnInit {
   readonly meterAlarmType = METER_DISCONNECT_ALARM_TYPE;
   readonly spikeAlarmType = CONSUMPTION_SPIKE_ALARM_TYPE;
 
-  /** A Consumption Spike row caused by a catch-up hour (its text says "catch-up"). */
-  isCatchUp(row: SiteAlarmDetail): boolean {
-    return /catch-up/i.test(row.issue || '');
+  /** A Consumption Spike row caused by a spike hour (its text says "spike hour"; alarms before 26 Nov say "catch-up"). */
+  isSpikeHour(row: SiteAlarmDetail): boolean {
+    return /spike hour|catch-up/i.test(row.issue || '');
   }
 
   /** The spike's day: the alarm's created time is the start of its day. */

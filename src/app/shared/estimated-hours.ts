@@ -5,11 +5,11 @@ import Highcharts from 'highcharts/es-modules/masters/highcharts.src.js';
  * Estimated hours on the hourly charts (feature F04).
  *
  * The hourly APIs (hourlySavingData/, submeteringHourlyData/, getSiteHourlyConsumptionData/)
- * send `estimated: boolean[24]` on each series: true where a catch-up spread filled the hour
+ * send `estimated: boolean[24]` on each series: true where a consumption spike spread filled the hour
  * (HourlySiteReading.is_estimated). Those bars are drawn lighter with a dashed outline, and the
  * tooltip adds "(estimated)" (the charts' formatters read point.options.custom.estimated).
  */
-export const ESTIMATED_NOTE = 'Lighter bars with a dashed outline: estimated hours (catch-up spread)';
+export const ESTIMATED_NOTE = 'Lighter bars with a dashed outline: estimated hours (consumption spike spread)';
 
 const SUBTITLE_STYLE = { color: '#c8c8c8', fontSize: '11px' };
 

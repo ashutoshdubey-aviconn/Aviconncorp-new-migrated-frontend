@@ -439,7 +439,7 @@ export interface UserData {
 
 /** Alarm names (as the alarm server returns them) per column of the customer alarm table. */
 const GATEWAY_ALARMS = ['Gateway Disconnected', 'Gateway Service / Modbus Issue', 'Gateway Overheat', 'Meter Disconnected'];
-const CONSUMPTION_ALARMS = ['High Consumption', 'Low Consumption', 'Meter Reading Issue', 'Bypassed',
+const CONSUMPTION_ALARMS = ['High Consumption', 'Low Consumption', 'Meter Reading Issue', 'Bypassed (No Saving)',
   'Operation Hours Increased', 'Consumption Spike'];
 
 function countGroup(site: CustomerSiteAlarms, names: string[]): number {

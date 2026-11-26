@@ -19,11 +19,21 @@
     <label for="bs-eff">Baseline from</label>
     <input id="bs-eff" type="date" [value]="effectiveFrom()" [max]="today" (change)="setEffectiveFrom($any($event.target).value)">
     <span class="muted">(empty = day after the last sample day)</span>
+    <span class="break" aria-hidden="true"></span>
+    <label for="bs-hours">Site operation hours (NL)</label>
+    <input id="bs-hours" type="number" min="1" max="24" step="1" class="hours-input" placeholder="h"
+           [value]="opHours()" (change)="setOpHours($any($event.target).value)">
+    <label for="bs-start" class="muted">from</label>
+    <input id="bs-start" type="time" [value]="opStart()" (change)="setOpStart($any($event.target).value)">
+    <label for="bs-end" class="muted">to</label>
+    <input id="bs-end" type="time" [value]="opEnd()" (change)="setOpEnd($any($event.target).value)">
+    <span class="muted">(empty = keep the site's hours; EL aisles always 24 h)</span>
     <button type="button" class="primary-btn" [disabled]="!!formError() || state() === 'loading'" (click)="calculate()">Calculate</button>
     <p class="hint">
       Calculate only shows the baseline per aisle (average of the sample days) and changes nothing.
-      Set baseline then saves it, sets the aisles active and the site live, and recalculates daily and hourly
-      baseline and saving from the start date to today.
+      Set baseline then saves it, sets the aisles active and the site live, saves the operation hours when given
+      (NL hourly baseline = daily baseline ÷ these hours), and recalculates daily and hourly baseline and saving
+      from the start date to today.
     </p>
     @if (formError(); as f) { <p class="form-error" role="alert">{{ f }}</p> }
   </div>
@@ -51,6 +61,9 @@
         }
         <h3 class="sub">{{ p.aisles.length }} aisles · samples {{ shortDay(p.sample_from) }} – {{ shortDay(p.sample_to) }}
           · applies from {{ effectiveFrom() || p.effective_from }}</h3>
+        <p class="hint">Site operation hours now: {{ currentHours() }}
+          @if (p.operation_hours?.new; as n) { · after Set baseline: <b>{{ n.hours }} h@if (n.start) { ({{ n.start }}–{{ n.end }})}</b> }
+        </p>
         <div class="table-scroll">
           <table class="grid">
             <thead>
@@ -59,6 +72,7 @@
                 @for (d of days(); track d) { <th scope="col" class="num">{{ shortDay(d) }}</th> }
                 <th scope="col" class="num">Average</th>
                 <th scope="col" class="num">Baseline (kWh/day)</th>
+                <th scope="col" class="num">Hourly (kWh/h)</th>
                 <th scope="col">Notes</th>
               </tr>
             </thead>
@@ -77,6 +91,9 @@
                            [attr.aria-label]="'Baseline for ' + a.aisle_name" [value]="value(a)"
                            (input)="setValue(a.leg_id, $any($event.target).value)">
                   </td>
+                  <td data-label="Hourly" class="num">
+                    @if (hourly(a); as h) { {{ h | number:'1.2-3' }} <span class="muted">÷ {{ a.hours }} h</span> } @else { - }
+                  </td>
                   <td data-label="Notes">
                     @for (w of a.warnings; track w) { <div class="warning"><i class="fa fa-exclamation-triangle" aria-hidden="true"></i> {{ w }}</div> }
                     @if (isOverridden(a)) { <div class="note">changed by you</div> }
@@ -88,6 +105,7 @@
               <tr>
                 <th scope="row" [attr.colspan]="days().length + 2">Site total</th>
                 <td class="num"><b>{{ siteTotal() | number:'1.2-2' }}</b> kWh/day</td>
+                <td></td>
                 <td></td>
               </tr>
             </tfoot>
@@ -112,6 +130,7 @@
             <span class="confirm-text">
               Set baseline from {{ effectiveFrom() || p.effective_from }} for {{ p.aisles.length }} aisles of {{ p.site_name }}?
               Daily and hourly baseline and saving from that day to today are recalculated; aisles set active; site set live.
+              @if (p.operation_hours?.new; as n) { Site operation hours set to {{ n.hours }} h. }
             </span>
             <button type="button" class="primary-btn" [disabled]="busy()" (click)="apply()">
               @if (busy()) { Setting… } @else { Yes, set baseline }

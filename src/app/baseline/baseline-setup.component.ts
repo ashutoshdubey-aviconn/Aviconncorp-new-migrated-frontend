@@ -12,8 +12,9 @@ const MAX_SAMPLE_DAYS = 31;
  * Automatic baseline (Super_Admin): pick sample days -> Calculate (preview,
  * changes nothing) -> check / edit the baseline per aisle -> Set baseline
  * (inline confirmation) -> the backend sets the baselines, aisles active,
- * site live, baseline date, site manager and recalculates daily and hourly
- * baseline and saving from the start date to today.
+ * site live, baseline date, site manager, the site's NL operation hours
+ * (optional; NL hourly baseline = daily / those hours) and recalculates daily
+ * and hourly baseline and saving from the start date to today.
  */
 @Component({
   selector: 'app-baseline-setup',
@@ -48,6 +49,10 @@ export class BaselineSetupComponent {
   readonly managerName = signal('');
   readonly managerContact = signal('');
   readonly managerEmail = signal('');
+  /** NL operation hours: empty = keep the site's current hours. */
+  readonly opHours = signal('');
+  readonly opStart = signal('');
+  readonly opEnd = signal('');
   readonly confirm = signal(false);
   readonly busy = signal(false);
   readonly message = signal<string | null>(null);
@@ -87,7 +92,10 @@ export class BaselineSetupComponent {
     });
   });
 
-  readonly formError = computed(() => validateForm(this.sampleFrom(), this.sampleTo(), this.effectiveFrom(), this.today));
+  readonly formError = computed(() => validateForm(this.sampleFrom(), this.sampleTo(), this.effectiveFrom(), this.today)
+    ?? validateHours(this.opHours(), this.opStart(), this.opEnd()));
+  /** The site's operation hours before this setup, as text. */
+  readonly currentHours = computed(() => hoursText(this.plan()?.operation_hours?.current ?? null));
   readonly emailError = computed(() => {
     const e = this.managerEmail().trim();
     return e && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) ? 'Enter a valid e-mail or leave it empty.' : null;
@@ -98,6 +106,9 @@ export class BaselineSetupComponent {
   setSampleFrom(v: string) { this.sampleFrom.set(v); this.invalidate(); }
   setSampleTo(v: string) { this.sampleTo.set(v); this.invalidate(); }
   setEffectiveFrom(v: string) { this.effectiveFrom.set(v); this.invalidate(); }
+  setOpHours(v: string) { this.opHours.set(v); this.invalidate(); }
+  setOpStart(v: string) { this.opStart.set(v); this.invalidate(); }
+  setOpEnd(v: string) { this.opEnd.set(v); this.invalidate(); }
   setValue(leg: string, v: string) {
     this.values.set({ ...this.values(), [leg]: v });
     this.confirm.set(false);
@@ -123,6 +134,13 @@ export class BaselineSetupComponent {
         for (const a of res.plan.aisles) vals[a.leg_id] = a.baseline === null ? '' : String(a.baseline);
         this.values.set(vals);
         if (!this.effectiveFrom()) this.effectiveFrom.set(res.plan.effective_from.replace(/\//g, '-'));
+        // Show the site's current hours in the empty fields (sending them again changes nothing).
+        const current = res.plan.operation_hours?.current;
+        if (current?.hours && !this.opHours()) {
+          this.opHours.set(String(current.hours));
+          this.opStart.set(current.start ?? '');
+          this.opEnd.set(current.end ?? '');
+        }
         this.state.set('ready');
       },
       error: err => {
@@ -155,6 +173,12 @@ export class BaselineSetupComponent {
     });
   }
 
+  /** Hourly baseline of the value in the cell (kWh/h), or null. */
+  hourly(a: BaselineAisle): number | null {
+    const v = this.parsed(a.leg_id);
+    return v === null || !a.hours ? null : v / a.hours;
+  }
+
   isOverridden(a: BaselineAisle): boolean {
     return a.leg_id in this.overrides();
   }
@@ -178,6 +202,11 @@ export class BaselineSetupComponent {
       apply,
     };
     if (this.effectiveFrom()) body.effective_from = toApiDate(this.effectiveFrom());
+    if (this.opHours().trim()) {
+      const hours: { hours: number; start?: string; end?: string } = { hours: Number(this.opHours()) };
+      if (this.opStart() && this.opEnd()) { hours.start = this.opStart(); hours.end = this.opEnd(); }
+      body.operation_hours = hours;
+    }
     if (apply) {
       const overrides = this.overrides();
       if (Object.keys(overrides).length) body.overrides = overrides;
@@ -201,6 +230,27 @@ function validateForm(from: string, to: string, effective: string, today: string
   if (days > MAX_SAMPLE_DAYS) return `At most ${MAX_SAMPLE_DAYS} sample days (now ${days}).`;
   if (effective && effective > today) return 'The baseline cannot start in the future.';
   return null;
+}
+
+/** Same rules as the backend: whole hours 1-24; start and end together; their span = the hours. */
+export function validateHours(hours: string, start: string, end: string): string | null {
+  const h = hours.trim();
+  if (!h && !start && !end) return null;
+  if (!h) return 'Enter the operation hours (1-24) or clear start and end.';
+  const n = Number(h);
+  if (!Number.isInteger(n) || n < 1 || n > 24) return 'Operation hours must be a whole number from 1 to 24.';
+  if (!!start !== !!end) return 'Give both start and end time, or neither.';
+  if (start && end) {
+    const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+    const span = ((mins(end) - mins(start)) % 1440 + 1440) % 1440 || 1440;
+    if (span !== n * 60) return `${start}–${end} is ${span / 60} h, not ${n} h.`;
+  }
+  return null;
+}
+
+function hoursText(h: { hours: number | null; start: string | null; end: string | null } | null): string {
+  if (!h?.hours) return 'not set (NL aisles use the old working hours)';
+  return h.start && h.end ? `${h.hours} h (${h.start}–${h.end})` : `${h.hours} h`;
 }
 
 function addDays(d: Date, n: number): Date {

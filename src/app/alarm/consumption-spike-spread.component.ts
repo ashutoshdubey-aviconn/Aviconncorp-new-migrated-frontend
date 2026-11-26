@@ -3,16 +3,16 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { AlarmApiService, AppliedSpread, CatchUpPreview, CatchUpSpreadResult, SpreadHour, toApiDate } from './alarm-api.service';
+import { AlarmApiService, AppliedSpread, SpikeHourPreview, ConsumptionSpikeSpreadResult, SpreadHour, toApiDate } from './alarm-api.service';
 
 type LoadState = 'idle' | 'loading' | 'ready' | 'error';
 
 /**
- * Catch-up spread (Super_Admin): when a gateway service stops, nothing is saved and its first
- * hour back carries the whole gap's energy (a Consumption Spike "catch-up"). This panel previews
+ * Consumption spike spread (Super_Admin): when a gateway service stops, nothing is saved and its first
+ * hour back carries the whole gap's energy (a Consumption Spike "spike hour"). This panel previews
  * those hours for a site and day, spreads the ticked ones evenly over the gap (empty hours and
- * ERROR404 hours) as real readings (backend: POST catchUpSpread/, docs/consumption/CATCH_UP_SPREAD.md
- * in the backend repo), lists catch-ups still waiting for sync / recovery, shows each spread as
+ * ERROR404 hours) as real readings (backend: POST consumptionSpikeSpread/, docs/consumption/CONSUMPTION_SPIKE_SPREAD.md
+ * in the backend repo), lists spike hours still waiting for sync / recovery, shows each spread as
  * Manual or Automatic (night job), allows Undo for 5 days and shows the spread history.
  * Confirmations are inline (no browser dialogs).
  */
@@ -37,7 +37,7 @@ export class ConsumptionSpikeSpreadComponent implements OnInit {
   readonly day = signal('');
   readonly state = signal<LoadState>('idle');
   readonly error = signal<string | null>(null);
-  readonly result = signal<CatchUpSpreadResult | null>(null);
+  readonly result = signal<ConsumptionSpikeSpreadResult | null>(null);
   /** Leg ids ticked for spreading. */
   readonly selected = signal<ReadonlySet<string>>(new Set());
   readonly confirmApply = signal(false);
@@ -45,11 +45,11 @@ export class ConsumptionSpikeSpreadComponent implements OnInit {
   readonly busy = signal(false);
   readonly message = signal<string | null>(null);
 
-  readonly catchUps = computed(() => this.result()?.catch_ups ?? []);
+  readonly spikeHours = computed(() => this.result()?.spike_hours ?? []);
   readonly waiting = computed(() => this.result()?.waiting ?? []);
   readonly notSpreadable = computed(() => this.result()?.not_spreadable ?? []);
   readonly applied = computed(() => this.result()?.applied_spreads ?? []);
-  readonly selectedCount = computed(() => this.catchUps().filter(c => this.selected().has(c.leg_id)).length);
+  readonly selectedCount = computed(() => this.spikeHours().filter(c => this.selected().has(c.leg_id)).length);
   readonly today = toInputDate(new Date());
 
   /** Spread history (all spreads of the site between two days). */
@@ -84,13 +84,13 @@ export class ConsumptionSpikeSpreadComponent implements OnInit {
     this.confirmApply.set(false);
     this.confirmUndo.set(null);
     this.api
-      .catchUpSpread(this.siteId(), day)
+      .consumptionSpikeSpread(this.siteId(), day)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: res => {
           this.result.set(res);
-          // Tick every clear catch-up; one that needs a manual spread (a doubt) needs a deliberate tick.
-          this.selected.set(new Set(res.catch_ups.filter(c => !c.warnings?.length).map(c => c.leg_id)));
+          // Tick every clear spike hour; one that needs a manual spread (a doubt) needs a deliberate tick.
+          this.selected.set(new Set(res.spike_hours.filter(c => !c.warnings?.length).map(c => c.leg_id)));
           this.state.set('ready');
         },
         error: err => {
@@ -100,7 +100,7 @@ export class ConsumptionSpikeSpreadComponent implements OnInit {
       });
   }
 
-  toggle(item: CatchUpPreview): void {
+  toggle(item: SpikeHourPreview): void {
     const next = new Set(this.selected());
     if (next.has(item.leg_id)) next.delete(item.leg_id);
     else next.add(item.leg_id);
@@ -109,26 +109,26 @@ export class ConsumptionSpikeSpreadComponent implements OnInit {
   }
 
   toggleAll(): void {
-    const all = this.catchUps().map(c => c.leg_id);
+    const all = this.spikeHours().map(c => c.leg_id);
     this.selected.set(this.selectedCount() === all.length ? new Set() : new Set(all));
     this.confirmApply.set(false);
   }
 
   apply(): void {
     const day = parseInputDate(this.day());
-    const legs = this.catchUps().filter(c => this.selected().has(c.leg_id)).map(c => c.leg_id);
+    const legs = this.spikeHours().filter(c => this.selected().has(c.leg_id)).map(c => c.leg_id);
     if (!day || !legs.length) return;
     this.busy.set(true);
     this.message.set(null);
     this.api
-      .catchUpSpread(this.siteId(), day, legs, true)
+      .consumptionSpikeSpread(this.siteId(), day, legs, true)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: res => {
           this.busy.set(false);
           const spreads = res.spreads ?? [];
           const hours = spreads.reduce((sum, s) => sum + s.hours, 0);
-          this.message.set(`Spread ${spreads.length} catch-up hour(s) over ${hours} hours. The day totals were recomputed.`);
+          this.message.set(`Spread ${spreads.length} spike hour(s) over ${hours} hours. The day totals were recomputed.`);
           this.preview();
         },
         error: err => {
@@ -143,13 +143,13 @@ export class ConsumptionSpikeSpreadComponent implements OnInit {
     this.busy.set(true);
     this.message.set(null);
     this.api
-      .undoCatchUpSpread(spread.id)
+      .undoSpikeSpread(spread.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: res => {
           this.busy.set(false);
           const hours = res.hours_reverted ?? res.estimated_hours_removed;
-          this.message.set(`Undone: ${spread.aisle_name} ${hourOf(spread.catch_up_at)} is back to ${spread.original_kwh} kWh `
+          this.message.set(`Undone: ${spread.aisle_name} ${hourOf(spread.spike_at)} is back to ${spread.original_kwh} kWh `
             + `(${hours} gap hours put back).`);
           this.preview();
           if (this.showHistory()) this.loadHistory();
@@ -207,7 +207,7 @@ export class ConsumptionSpikeSpreadComponent implements OnInit {
   }
 
   kindLabel(hour: SpreadHour): string {
-    return hour.kind === 'catch_up' ? 'Catch-up hour' : hour.kind === 'no_data' ? 'No data (ERROR404)' : 'No row';
+    return hour.kind === 'spike_hour' ? 'Spike hour' : hour.kind === 'no_data' ? 'No data (ERROR404)' : 'No row';
   }
 
   /** "2026-11-14T20:00:00" -> "14 Nov 20:00" */
@@ -242,7 +242,7 @@ function parseInputDate(value: string): Date | null {
 
 function errorText(err: unknown): string {
   if (err instanceof HttpErrorResponse) {
-    if (err.status === 403) return 'only Super Admin users can spread catch-up hours.';
+    if (err.status === 403) return 'only Super Admin users can spread spike hours.';
     return err.error?.error || err.error?.detail || `server error (${err.status || 'no connection'})`;
   }
   return 'unexpected error';

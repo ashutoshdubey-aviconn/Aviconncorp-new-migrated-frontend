@@ -299,7 +299,7 @@ export class WarehouseComponent implements OnInit {
       response => {
       });
   }
-  /** Catch-up spread panel (Super Admin); ``day`` is YYYY-MM-DD (today when not given). */
+  /** Consumption spike spread panel (Super Admin); ``day`` is YYYY-MM-DD (today when not given). */
   showSpread = false;
   spreadDay: string | null = null;
   openSpread(day?: string) {
