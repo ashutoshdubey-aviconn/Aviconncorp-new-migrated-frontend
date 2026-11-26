@@ -225,12 +225,12 @@
         <div class="chart-body">
           <div class="example-header" fxLayout="row">
             <mat-form-field>
-              <input matInput class="matInputFilterBar" (keyup)="applyFilter($event.target.value)"
+              <input matInput class="matInputFilterBar" [value]="siteFilter" (keyup)="applySiteFilter($event.target.value)"
                 placeholder="Search anything in table here ...">
             </mat-form-field>
           </div>
           <div class="example-container mat-elevation-z8">
-            <mat-table [dataSource]="dataSource" matSort #siteSort="matSort">
+            <mat-table [dataSource]="dataSource" matSort #siteSort="matSort" (matSortChange)="saveSiteTable()">
               <!-- ID Column -->
               <ng-container matColumnDef="siteid">
                 <mat-header-cell *matHeaderCellDef mat-sort-header> Site ID </mat-header-cell>
@@ -267,7 +267,7 @@
                 (click)="openSiteDashboard(row)">
               </mat-row>
             </mat-table>
-            <mat-paginator #sitePaginator [pageSizeOptions]="[5, 10, 20, 50, 100]"></mat-paginator>
+            <mat-paginator #sitePaginator [pageSizeOptions]="[5, 10, 20, 50, 100]" (page)="saveSiteTable()"></mat-paginator>
           </div>
         </div>
       </div>
