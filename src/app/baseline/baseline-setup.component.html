@@ -3,11 +3,13 @@
     <h2 id="baseline-setup-title"><i class="fa fa-magic" aria-hidden="true"></i> Automatic baseline
       @if (siteName()) { <span class="site">· {{ siteName() }}</span> }
     </h2>
-    <div class="actions">
-      <button type="button" class="icon-btn" (click)="closed.emit()" aria-label="Close automatic baseline" title="Close">
-        <i class="fa fa-times" aria-hidden="true"></i>
-      </button>
-    </div>
+    @if (closable()) {
+      <div class="actions">
+        <button type="button" class="icon-btn" (click)="closed.emit()" aria-label="Close automatic baseline" title="Close">
+          <i class="fa fa-times" aria-hidden="true"></i>
+        </button>
+      </div>
+    }
   </header>
 
   <div class="toolbar">

@@ -1,21 +1,8 @@
 import { UntypedFormControl } from '@angular/forms';
-import { UserData } from './../customer-dashboard/customer-dashboard.component';
 import { Component, OnInit, ViewChild } from '@angular/core';
 
-import { ReactiveFormsModule, FormsModule } from '@angular/forms';
-import { MatTableModule } from '@angular/material/table';
-import { MatPaginatorModule } from '@angular/material/paginator';
-import { MatSortModule } from '@angular/material/sort';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatDatepickerModule } from '@angular/material/datepicker';
-import { MatNativeDateModule } from '@angular/material/core';
-import { MatButtonModule } from '@angular/material/button';
 import { HighchartsStandaloneComponent } from '../highcharts/highcharts-standalone.component';
 import { estimatedSubtitle, markEstimatedHours } from '../shared/estimated-hours';
-import { MatTableDataSource } from '@angular/material/table';
-import { MatPaginator } from '@angular/material/paginator';
-import { MatSort } from '@angular/material/sort';
 import { DataTableItem, DataTableDataSource } from '../super-admin/data-table-datasource';
 import { DataSource } from '@angular/cdk/collections';
 import { Observable, BehaviorSubject, of } from 'rxjs';
@@ -34,11 +21,9 @@ import { MatSnackBar, MatSnackBarConfig, MatSnackBarHorizontalPosition, MatSnack
   templateUrl: './baseline.component.html',
   styleUrls: ['./baseline.component.css'],
   standalone: true,
-  imports: [ReactiveFormsModule, FormsModule, MatTableModule, MatPaginatorModule, MatSortModule, MatFormFieldModule, MatInputModule, MatDatepickerModule, MatNativeDateModule, MatButtonModule, HighchartsStandaloneComponent, BaselineSetupComponent]
+  imports: [HighchartsStandaloneComponent, BaselineSetupComponent]
 })
 export class BaselineComponent implements OnInit {
-  @ViewChild(MatPaginator) paginator: MatPaginator;
-  @ViewChild(MatSort) sort: MatSort;
   sites;
   graphTitle: string;
   barChartOptions: any;
@@ -58,8 +43,7 @@ export class BaselineComponent implements OnInit {
   expectedConsumption: any;
   currentConsumption: any;
   siteId = localStorage.getItem('siteId');
-  /** Automatic baseline panel (Super Admin). */
-  showSetup = false;
+  /** Automatic baseline panel (Super Admin), always open on this page. */
   get setupSiteId(): number { return Number(this.siteId); }
   get setupSiteName(): string | null { return localStorage.getItem('sitename'); }
   obj = JSON.parse(localStorage.getItem("account"))
@@ -96,14 +80,13 @@ export class BaselineComponent implements OnInit {
     console.log('baseline component');
 
     // this.getConsumptionData();
-    this.baselineData();
     this.getBaselineHistory();
 
     // i
 
     if (this.user_type == '1') {
       this.customer_home = false
-      this.customer_name = false
+      this.customer_name = true
       this.site_dash = false
       this.Admindata = true
       this.saving_site_dash = true
@@ -140,8 +123,6 @@ export class BaselineComponent implements OnInit {
     console.log("Dashboard type in baseline typescript file", this.dashboardType)
   }
 
-  displayedColumns: string[] = ['serialNo', 'AisleGroup', 'TotalLights', 'ExpectedConsump', 'CurrentConsump', 'actions'];
-  dataSource: MatTableDataSource<UserData>;
 
   saveConsumption(row: any) {
     console.log(row)
@@ -297,29 +278,6 @@ export class BaselineComponent implements OnInit {
       }
     }
   }
-  baselineData() {
-    let data = { 'site_id': this.siteId, 'date': formatDate(this.date.value, 'yyyy/MM/dd', 'en') };
-    this.DataService.fetchBaselineData(data).subscribe(
-      response => {
-        let baselinedata = [];
-        for (let i = 0; i < response['data'].length; i++) {
-          let data = response['data'][i];
-          baselinedata.push({
-            'serialNo': i + 1,
-            'AisleGroup': data['aisle_name'],
-            'TotalLights': data['total_lights'],
-            'ExpectedConsump': data['expected_consumption'],
-            'CurrentConsump': data['current_consumption']
-          })
-        }
-        console.log("baseline data is here...", baselinedata)
-        this.dataSource = new MatTableDataSource(baselinedata);
-        this.dataSource.paginator = this.paginator;  //mandeep
-        this.dataSource.sort = this.sort;
-      }
-    )
-  }
-
   getBaselineHistory() {
     let data = { 'site_id': this.siteId, "userType": this.usertype };
     console.log('Here usertype is', data)
@@ -401,20 +359,6 @@ export class BaselineComponent implements OnInit {
 
   }
 
-  saveBaselineData(row) {
-    let data = { "siteId": this.siteId, "legId": row['AisleGroup'], "baselineValue": row["CurrentConsump"], "date": formatDate(this.date.value, 'yyyy/MM/dd', 'en') }
-    console.log("saving baseline data", row)
-    this.DataService.saveBaselineData(data).subscribe(
-      response => {
-
-        console.log("baseline saved successfully")
-      }
-
-    )
-    this.DataService.success('Baseline saved successfully !');
-
-  }
-
   home() {
 
     localStorage.removeItem('customer');
@@ -426,7 +370,12 @@ export class BaselineComponent implements OnInit {
   }
 
   customerPage() {
-
+    localStorage.removeItem('baseline');
+    if (this.user_type == '1') {
+      // Super Admin: same as the Site page's "Customer Page" crumb.
+      this.DataService.changeMessage("customer");
+      return;
+    }
     localStorage.removeItem('whouser');
     localStorage.removeItem('wh_metering');
     localStorage.removeItem('energy_saving');

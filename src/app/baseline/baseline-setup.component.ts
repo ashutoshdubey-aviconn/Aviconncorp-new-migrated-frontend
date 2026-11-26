@@ -30,6 +30,8 @@ export class BaselineSetupComponent {
 
   readonly siteId = input.required<number>();
   readonly siteName = input<string | null>(null);
+  /** Show the close (X) button; the Baseline page keeps the panel always open. */
+  readonly closable = input(true);
   readonly closed = output<void>();
   /** Emitted after a successful apply (the page reloads its baseline data). */
   readonly applied = output<void>();

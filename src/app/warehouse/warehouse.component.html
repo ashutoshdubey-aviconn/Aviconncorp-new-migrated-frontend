@@ -1,59 +1,50 @@
-<div class="row" id="breadcrumb" style="margin-right:15px !important;">
-  <div class="col-md-6 col-sm-8">
-    <div class="row" style="margin-left:4px !important">
-      <div id="bc2" class="btn-group btn-breadcrumb" >
-        @if (super_admin_home) {
-          <a (click)="home()" class="btn btn-default"><i class="fa fa-home"></i></a>
-        }
-        @if (customer_home) {
-          <a (click)="home()" class="btn btn-default"><i class="fa fa-home"></i></a>
-        }
-        @if (customer_name) {
-          <a (click)="customerPage()" class="btn btn-default"><div >Customer Page</div></a>
-        }
-        @if (saving_site_dash) {
-          <a (click)="sitePage()" class="btn btn-default">Site Page</a>
-        }
-      </div></div>
+<!-- Fixed page header: breadcrumb + actions, then the site name (stays visible while scrolling) -->
+<div id="breadcrumb" class="page-header">
+  <div class="header-row">
+    <div id="bc2" class="btn-group btn-breadcrumb">
+      @if (super_admin_home) {
+        <a (click)="home()" class="btn btn-default" title="Home"><i class="fa fa-home"></i></a>
+      }
+      @if (customer_home) {
+        <a (click)="home()" class="btn btn-default" title="Home"><i class="fa fa-home"></i></a>
+      }
+      @if (customer_name) {
+        <a (click)="customerPage()" class="btn btn-default"><div>Customer Page</div></a>
+      }
+      @if (saving_site_dash) {
+        <a class="btn btn-default current" aria-current="page"><div>Site Page</div></a>
+      }
     </div>
-    <div class="col-md-4 col-sm-8">
-
-      <button class="btn btn-float btn-primary" style="margin-left: 30px !important;">
-        <span class ="ng-scope" (click)="openSiteDashboard()" >Select Site</span>
-      </button>
+    <div class="header-actions">
+      <button type="button" class="btn btn-float btn-primary" (click)="openSiteDashboard()">Select Site</button>
       @if (user_type == '1') {
-        <button type="button" class="btn btn-float btn-primary" style="margin-left: 30px !important;"
+        <button type="button" class="btn btn-float btn-primary"
                 (click)="openSpread()" title="Spread spike hours (gateway gaps) over their missing hours">
           Consumption Spike Spread
         </button>
-        <button type="button" class="btn btn-float btn-primary" style="margin-left: 30px !important;"
+        <button type="button" class="btn btn-float btn-primary"
                 (click)="openSyncStatus()" title="Is every aisle sending its data? Recovery requests for the gaps">
           Sync/Recovery Status
         </button>
       }
       @if (customerOnly) {
-        <button  class="btn btn-float btn-primary" style="margin-left: 30px !important;">
-          <span class ="ng-scope" (click)="baseline()" >Baseline</span>
-        </button>
+        <button type="button" class="btn btn-float btn-primary" (click)="baseline()">Baseline</button>
       }
-
       @if (MyntraLightsOnly) {
-        <button class="btn btn-float btn-primary" style="margin-left: 30px !important;">
-          <span class ="ng-scope" (click)="lightsData()" >Lights Data</span>
-        </button>
+        <button type="button" class="btn btn-float btn-primary" (click)="lightsData()">Lights Data</button>
       }
       @if (MyntraFansOnly) {
-        <button class="btn btn-float btn-primary" style="margin-left: 30px !important;">
-          <span class ="ng-scope" (click)="fansData()" >Fans Data</span>
-        </button>
+        <button type="button" class="btn btn-float btn-primary" (click)="fansData()">Fans Data</button>
       }
       @if (avgDataValue) {
-        <button  class="btn btn-float btn-primary" style="margin-left: 30px !important;">
-          <span class ="ng-scope" (click)="avgData()" >Avg Data</span>
-        </button>
+        <button type="button" class="btn btn-float btn-primary" (click)="avgData()">Avg Data</button>
       }
     </div>
   </div>
+  @if (!isShown && sitename) {
+    <div class="header-site" [title]="sitename">{{sitename}}</div>
+  }
+</div>
 
   <!-- <div class="container no-margin "> -->
   <div id="page-wrapper" class="container-fluid">
@@ -107,8 +98,6 @@
       @if (!isShown) {
         <div>
           <div class="row">
-            <div class="dashboard_trakcer"> {{sitename}}</div>
-            <hr>
               <!-- 1st snapshot start -->
               <div class="col-lg-3 col-sm-6 col-xs-6">
                 <div class="circle-title2">

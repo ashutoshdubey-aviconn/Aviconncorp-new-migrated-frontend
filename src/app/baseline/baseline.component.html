@@ -1,27 +1,21 @@
-<div class="row" id="breadcrumb" >
-  <div id="bc2" style="left: 1% !important" class="btn-group btn-breadcrumb">
-    @if (customer_home) {
-      <a (click)="home()" class="btn btn-default"><i class="fa fa-home"></i></a>
-    }
-    @if (customer_name) {
-      <a (click)="customerPage()" class="btn btn-default"><div >Customer detail</div></a>
-    }
-    @if (saving_site_dash) {
-      <a (click)="sitePage()" class="btn btn-default">Site Details</a>
-    }
-    @if (baseline_dash) {
-      <button class="btn btn-default">Baseline</button>
-    }
-
-
+<!-- Fixed page header: breadcrumb, then the site name (stays visible while scrolling) -->
+<div id="breadcrumb" class="page-header">
+  <div class="header-row">
+    <nav id="bc2" class="btn-group btn-breadcrumb" aria-label="Breadcrumb">
+      <a (click)="home()" class="btn btn-default" title="Home"><i class="fa fa-home"></i></a>
+      @if (customer_name) {
+        <a (click)="customerPage()" class="btn btn-default"><div>Customer Page</div></a>
+      }
+      <a (click)="sitePage()" class="btn btn-default" [title]="setupSiteName || 'Site Page'"><div>{{ setupSiteName || 'Site Page' }}</div></a>
+      <a class="btn btn-default current" aria-current="page"><div>Baseline</div></a>
+    </nav>
+  </div>
+  <div class="header-site" [title]="setupSiteName">
+    {{ setupSiteName || 'Site' }}<span class="sep">›</span><span class="sub">Baseline</span>
   </div>
 </div>
 
-<div class="container-fluid">
-  <br>
-    <br>
-      <br>
-        <br>
+<div class="container-fluid baseline-page">
           <!--chart start-->
           <div class="row">
             <div class="col-sm-12 ">
@@ -59,84 +53,10 @@
           <br>
           </div>
           @if (custBaseline) {
-            <!-- Automatic baseline (Super Admin): sample days -> preview -> set -->
-            <div class="row">
-              <div class="col-sm-12" style="text-align: left;">
-                <button type="button" class="btn btn-float btn-primary" (click)="showSetup = !showSetup"
-                        title="Calculate the baseline of every aisle from sample days, check it, then set it">
-                  <i class="fa fa-magic" aria-hidden="true"></i> Automatic baseline
-                </button>
-              </div>
-            </div>
-            @if (showSetup) {
-              <app-baseline-setup [siteId]="setupSiteId" [siteName]="setupSiteName" (closed)="showSetup = false"
-                                  (applied)="baselineData(); getBaselineHistory()"></app-baseline-setup>
-            }
-            <div class="row">
-              <div class="col-sm-12 ">
-                <div class="row"></div>
-                <div class="panel-heading">
-                  <div class="row">
-                    <div class="col-md-9">
-                      <i class="fa fa-bar-chart-o"></i> Set Baseline (one aisle)
-                    </div>
-                    <div class="col-md-3">
-                      <mat-form-field>
-                        <input matInput [max] ="maxDate" [min]="minDate" [matDatepicker]="picker2" [formControl]="date" [value]="date.value" (dateChange)="baselineData()">
-                        <mat-datepicker-toggle matSuffix [for]="picker2"></mat-datepicker-toggle>
-                        <mat-datepicker #picker2></mat-datepicker>
-                      </mat-form-field>
-                    </div>
-                  </div>
-                </div>
-                <div class="chart-body">
-                  <div class="example-header" fxLayout="row">
-                  </div>
-                  <div class="example-container mat-elevation-z8">
-                    <mat-table [dataSource]="dataSource" matSort>
-                      <!-- ID Column -->
-                      <ng-container matColumnDef="serialNo">
-                        <mat-header-cell *matHeaderCellDef mat-sort-header style="max-width: 10%;"> Serial Number </mat-header-cell>
-                        <mat-cell *matCellDef="let row" data-label="id" style="max-width: 10%;"> {{row.serialNo}} </mat-cell>
-                      </ng-container>
-                      <!-- Site Name Column -->
-                      <ng-container matColumnDef="AisleGroup">
-                        <mat-header-cell *matHeaderCellDef mat-sort-header style="max-width: 15%;"> Aisle Group </mat-header-cell>
-                        <mat-cell *matCellDef="let row" data-label="progress" style="max-width: 15%;"> {{row.AisleGroup}} </mat-cell>
-                      </ng-container>
-                      <!-- Site Type -->
-                      <ng-container matColumnDef="TotalLights">
-                        <mat-header-cell *matHeaderCellDef mat-sort-header style="max-width: 10%;">Total Lights </mat-header-cell>
-                        <mat-cell *matCellDef="let row" data-label="progress" style="max-width: 10%;"> {{row.TotalLights}} </mat-cell>
-                      </ng-container>
-                      <!-- Color Column -->
-                      <ng-container matColumnDef="ExpectedConsump">
-                        <mat-header-cell *matHeaderCellDef mat-sort-header> Expected Consumption </mat-header-cell>
-                        <mat-cell *matCellDef="let row" [style.color]="row.color" data-label="color"> {{row.ExpectedConsump}} </mat-cell>
-                      </ng-container>
-                      <ng-container matColumnDef="CurrentConsump">
-                        <mat-header-cell *matHeaderCellDef>Actual Consumption </mat-header-cell>
-                        <mat-cell *matCellDef="let row">
-                          <mat-form-field floatLabel="name">
-                            <input matInput placeholder="Actual Consumption" [value]="row.CurrentConsump" [(ngModel)]="row.CurrentConsump">
-                          </mat-form-field>
-                        </mat-cell>
-                      </ng-container>
-                      <ng-container matColumnDef="actions">
-                        <mat-header-cell *matHeaderCellDef></mat-header-cell>
-                        <mat-cell *matCellDef="let row">
-                          <button mat-raised-button color="#ff7a01" (click)="saveBaselineData(row)">Set Baseline </button>
-                        </mat-cell>
-                      </ng-container>
-                      <mat-header-row *matHeaderRowDef="displayedColumns"></mat-header-row>
-                      <mat-row *matRowDef="let row; columns: displayedColumns;" >
-                      </mat-row>
-                    </mat-table>
-                    <mat-paginator [pageSizeOptions]="[2, 4, 5, 50, 100]" ></mat-paginator>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <!-- Automatic baseline (Super Admin): sample days -> preview -> set.
+                 The old one-aisle "Set Baseline" table was removed on 2026-11-26. -->
+            <app-baseline-setup [siteId]="setupSiteId" [siteName]="setupSiteName" [closable]="false"
+                                (applied)="getBaselineHistory()"></app-baseline-setup>
             }<br>
             <br>
               <br>

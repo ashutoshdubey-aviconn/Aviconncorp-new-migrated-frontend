@@ -199,3 +199,72 @@
    
 }
 
+
+/* === Fixed page header (2026-11-26): breadcrumb + actions on one row, site name below.
+   Fixed (the window scrolls the page), sized to the area right of the 200px side menu. */
+#breadcrumb.page-header {
+   position: fixed;
+   z-index: 999;
+   top: 50px;
+   right: 0;
+   width: calc(100% - 200px);
+   padding: 8px 25px 0 25px;
+   background: #222222;
+   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+@media (max-width: 959px) {
+   #breadcrumb.page-header { width: 100%; }
+}
+.page-header .header-row {
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   flex-wrap: wrap;
+   gap: 8px 16px;
+}
+.page-header .header-actions {
+   display: flex;
+   flex-wrap: wrap;
+   justify-content: flex-end;
+   align-items: center;
+   gap: 8px;
+   margin-left: auto;
+}
+.page-header .header-actions .btn {
+   margin: 0;
+   height: 34px;
+   padding: 0 14px;
+   line-height: 34px;
+   white-space: nowrap;
+   border-radius: 4px;
+}
+.page-header .btn-breadcrumb .btn.current {
+   cursor: default;
+   font-weight: 600;
+   color: #ffb066;
+}
+.page-header .header-site {
+   margin-top: 8px;
+   padding: 6px 0 8px 0;
+   border-top: 1px solid #444;
+   font-size: 18px;
+   font-weight: 600;
+   color: #fff;
+   white-space: nowrap;
+   overflow: hidden;
+   text-overflow: ellipsis;
+}
+.page-header .header-site .sub {
+   color: #ffb066;
+   font-weight: 400;
+}
+.page-header .header-site .sep {
+   color: #888;
+   font-weight: 400;
+   margin: 0 8px;
+}
+
+/* Content starts below the fixed header (breadcrumb + site name). */
+.baseline-page {
+   padding-top: 150px;
+}
