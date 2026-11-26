@@ -1,5 +1,5 @@
 
-import { Injectable } from '@angular/core';
+import { Injectable, NgZone } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 import { HttpClient, HttpHeaders, HttpErrorResponse } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
@@ -19,7 +19,65 @@ export class DataService {
   private messageSource = new BehaviorSubject<string>("superAdmin");
   currentMessage = this.messageSource.asObservable();
 
-  constructor(private http: HttpClient,public snackBar: MatSnackBar) { }
+  constructor(private http: HttpClient,public snackBar: MatSnackBar, private zone: NgZone) {
+    // Browser Back / Forward between the dashboard pages (2026-11-26).
+    window.addEventListener('popstate', (event: PopStateEvent) => this.restorePage(event.state));
+  }
+
+  /*
+   * The pages (Home, Customer, Site, Baseline, ...) all live on /dashboard and are
+   * switched with changeMessage(), so the browser had no history entry for them and
+   * Back left the dashboard (and landed on Home). Each page change on /dashboard now
+   * pushes a history entry holding the page and a copy of the page keys in
+   * localStorage (site, customer, flags); Back / Forward restores both.
+   * Login keys are never copied or changed.
+   */
+  private static readonly KEEP_KEYS = new Set(['token', 'account', 'epoch_time', 'USE_MOCK_API']);
+  private static readonly STATE_KEY = 'avcPage';
+
+  private pageKeys(): Record<string, string> {
+    const keys: Record<string, string> = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && !DataService.KEEP_KEYS.has(key)) {
+        keys[key] = localStorage.getItem(key) ?? '';
+      }
+    }
+    return keys;
+  }
+
+  private recordPage(page: string): void {
+    if (typeof window === 'undefined' || window.location.pathname !== '/dashboard') {
+      return;
+    }
+    const entry = { page, keys: this.pageKeys() };
+    const current = history.state?.[DataService.STATE_KEY];
+    const state = { ...(history.state ?? {}), [DataService.STATE_KEY]: entry };
+    if (!current) {
+      history.replaceState(state, '');   // first page on /dashboard
+    } else if (current.page !== page) {
+      history.pushState(state, '');
+    } else {
+      history.replaceState(state, '');   // same page (e.g. another site): keep the latest keys
+    }
+  }
+
+  private restorePage(state: any): void {
+    const entry = state?.[DataService.STATE_KEY];
+    if (!entry?.page || window.location.pathname !== '/dashboard') {
+      return;
+    }
+    const keys: Record<string, string> = entry.keys ?? {};
+    for (const key of Object.keys(this.pageKeys())) {
+      if (!(key in keys)) {
+        localStorage.removeItem(key);
+      }
+    }
+    for (const [key, value] of Object.entries(keys)) {
+      localStorage.setItem(key, value);
+    }
+    this.zone.run(() => this.messageSource.next(entry.page));
+  }
   
   showLoader(isModal: boolean = false) {
     if (isModal) {
@@ -58,6 +116,9 @@ export class DataService {
   changeMessage(message: string){
     console.log("New message source received :"+message);
     this.messageSource.next(message);
+    // Next tick: callers set their localStorage keys (siteId, baseline, ...) right after
+    // changeMessage(), and the new page sets more in ngOnInit; the entry must hold them.
+    setTimeout(() => this.recordPage(message));
   }
   
   getGraphData(data:any){
