@@ -219,16 +219,13 @@
     }
     <div class="row mt-4">
       <div class="col-12">
-        <div class="panel-heading">
-          <i class="fa fa-bar-chart-o"></i> Site Details
+        <!-- title left, search right, like the Home tables (2026-11-27) -->
+        <div class="panel-heading table-heading">
+          <span><i class="fa fa-bar-chart-o"></i> Site Details</span>
+          <input class="table-filter" type="search" placeholder="Search sites…" aria-label="Search sites"
+                 [value]="siteFilter" (input)="applySiteFilter($any($event.target).value)" autocomplete="off">
         </div>
         <div class="chart-body">
-          <div class="example-header" fxLayout="row">
-            <mat-form-field>
-              <input matInput class="matInputFilterBar" [value]="siteFilter" (keyup)="applySiteFilter($event.target.value)"
-                placeholder="Search anything in table here ...">
-            </mat-form-field>
-          </div>
           <div class="example-container mat-elevation-z8">
             <mat-table [dataSource]="dataSource" matSort #siteSort="matSort" (matSortChange)="saveSiteTable()">
               <!-- ID Column -->

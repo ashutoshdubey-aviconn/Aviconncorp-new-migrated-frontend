@@ -385,7 +385,7 @@
  }
  #page-wrapper {
    width: 100%;
-   padding: 150px 25px 130px 25px;
+   padding: 150px 25px 24px 25px;
    background: #0F0F0F;
 }
 .md-raised.md-primary.md-button.md-link-ripple{
@@ -510,3 +510,9 @@
 }
 .chart-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 10px; }
 .chart-actions button.md-button { margin: 0 !important; float: none !important; }
+
+.heading-panel > .row > [class*="col-"] { flex: 0 0 auto; width: auto; max-width: none; }
+.heading-panel > .row > [class*="col-"]:first-child { flex: 1 1 auto; }
+.heading-panel > .row > [class*="col-"]:empty { display: none; }
+.heading-panel > .row > .col-md-3 mat-form-field { width: 190px; }
+.heading-panel > .row > .col-md-2 mat-form-field { width: 140px; }

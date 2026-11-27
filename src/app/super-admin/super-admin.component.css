@@ -22,7 +22,7 @@
 }
 
 hr {
-   width: 95%;
+   width: calc(100% - 20px);
    height: 1px;
    margin-left: 10px;
    margin-top: 0px;
@@ -426,7 +426,7 @@ td{
 
 #page-wrapper {
   width: 100%;
-  padding: 110px 25px 110px 25px;
+  padding: 76px 25px 24px 25px;
   background: #0F0F0F;
 }
 /* ---- Active alarms table ---- */

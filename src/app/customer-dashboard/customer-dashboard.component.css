@@ -31,7 +31,7 @@ mat-cell, mat-footer-cell, mat-header-cell {
 }
 
 hr {
-    width: 95%;
+    width: calc(100% - 20px);
     height: 1px;
     margin-left: 10px;
     margin-top: 0px;
@@ -498,7 +498,7 @@ body {
   }
   #page-wrapper {
    width: 100%;
-   padding: 130px 25px 130px 25px;
+   padding: 90px 25px 24px 25px;
    background: #0F0F0F;
 
 }
@@ -549,3 +549,8 @@ dl[_ngcontent-c10], ol[_ngcontent-c10], ul[_ngcontent-c10] {
   .mat-mdc-table .mat-mdc-header-row { display: none; }
   .mat-mdc-table .mat-mdc-cell { height: auto; margin-bottom: 0; }
 }
+
+/* Site Details heading with its search (2026-11-27), same look as Home */
+.table-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 6px 12px; }
+.table-filter { flex: 0 1 280px; min-width: 0; padding: 4px 10px; border: 1px solid rgba(255,255,255,.6); border-radius: 4px; background: rgba(0,0,0,.2); color: #fff; font-size: 14px; }
+.table-filter::placeholder { color: rgba(255,255,255,.75); }
