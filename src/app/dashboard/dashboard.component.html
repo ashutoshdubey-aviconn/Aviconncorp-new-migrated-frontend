@@ -8,9 +8,8 @@
         <img src="assets/image/2.png" width="80">
       </div>
     </mat-toolbar>
-    <mat-nav-list>
-      <a mat-list-item href='dashboard'>Dashboard </a>
-      <a mat-list-item (click)="logOut()">Logout </a>
+    <mat-nav-list class="shell-nav">
+      <a mat-list-item href='dashboard' class="shell-link active"><i class="fa fa-home fa-fw" aria-hidden="true"></i> Dashboard</a>
 
       @if (userType==1) {
         <div>
@@ -18,25 +17,43 @@
       }
 
     </mat-nav-list>
+    <!-- Logout kept apart from Dashboard at the bottom of the side menu (2026-11-27) -->
+    <mat-nav-list class="shell-nav shell-nav-bottom">
+      <a mat-list-item class="shell-link" (click)="logOut()"><i class="fa fa-sign-out fa-fw" aria-hidden="true"></i> Logout</a>
+    </mat-nav-list>
   </mat-sidenav>
 
   <mat-sidenav-content>
-    <mat-toolbar color="primary">
+    <mat-toolbar color="primary" [class.shell-bar-handset]="isHandset$ | async">
       @if (isHandset$ | async) {
         <button type="button" aria-label="Toggle Sidenav" mat-icon-button (click)="drawer.toggle()"
           >
           <mat-icon aria-label="side nav toggle icon">menu</mat-icon>
         </button>
       }
+      <!-- App and page name on the left, user menu on the right (2026-11-27). The old
+           user icon was a Font Awesome 5 class (fas) that this app does not load, so it was
+           blank and Change Password could not be opened. -->
       <div class="header_container">
-        <div class="header2" style="padding-right: 16%;">{{UserName}} <i class="fas fa-user-edit" [matMenuTriggerFor]="menu"></i></div>
+        <div class="shell-title">
+          <span class="shell-app">Smart Energy Management</span>
+          @if (pageName) { <span class="shell-sep">&rsaquo;</span><span class="shell-page">{{pageName}}</span> }
+        </div>
+        <button type="button" class="shell-user" [matMenuTriggerFor]="menu" aria-label="User menu">
+          <i class="fa fa-user-circle" aria-hidden="true"></i>
+          <span class="shell-user-name">{{UserName}}</span>
+          <i class="fa fa-caret-down" aria-hidden="true"></i>
+        </button>
 
-        <mat-menu #menu="matMenu">
-          <button mat-menu-item data-toggle="modal" data-target="#resetPasswordModal">
-            <mat-icon>dialpad</mat-icon>
-            <span>Change Password </span>
+        <mat-menu #menu="matMenu" xPosition="before">
+          <button mat-menu-item (click)="openPasswordDialog()">
+            <mat-icon>lock</mat-icon>
+            <span>Change Password</span>
           </button>
-
+          <button mat-menu-item (click)="logOut()">
+            <mat-icon>logout</mat-icon>
+            <span>Logout</span>
+          </button>
         </mat-menu>
       </div>
     </mat-toolbar>
@@ -108,13 +125,16 @@
   </mat-sidenav-content>
 </mat-sidenav-container>
 <footer class="footer">
-  <div style="font-size:15px" class="pull-right">
+  <span class="footer-left">&copy; {{currentYear}} Aviconn &middot; SEM</span>
+  <div class="footer-right">
     <i style="color:#ff7a01;margin-right:5px" class="fa fa-envelope" aria-hidden="true"></i>
     <a href="mailto:asem@aviconncorp.com?Subject=Aviconn SEM Enquiry" class="text-muted pull-right">asem&#64;aviconncorp.com</a>
   </div>
 </footer>
-<div class="modal fade" id="resetPasswordModal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel"
-  aria-hidden="true">
+@if (showPasswordDialog) {
+<div class="modal-backdrop show" (click)="closePasswordDialog()"></div>
+<div class="modal show d-block" id="resetPasswordModal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel"
+  aria-modal="true" (click)="$event.target === $event.currentTarget && closePasswordDialog()">
   <div class="modal-dialog" role="document">
     <div class="modal-content">
       <div class="modal-header">
@@ -123,7 +143,7 @@
             <h5 class="modal-title" id="exampleModalLabel">Change Password</h5>
           </div>
         }
-        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+        <button type="button" class="close" (click)="closePasswordDialog()" aria-label="Close">
           <span aria-hidden="true">&times;</span>
         </button>
       </div>
@@ -140,7 +160,7 @@
                 <input type="password" class="form-control" name="newPass" [(ngModel)]="changePasswordModel.newpassword">
               </div>
               <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" (click)="closePasswordDialog()">Close</button>
                 <button [disabled]="!addMountForm.form.valid" type="submit" class="btn btn-warning" style="background-color: #ff7a01; color:white;">Submit</button>
               </div>
             </form>
@@ -149,4 +169,4 @@
       </div>
     </div>
   </div>
-</div>
+</div>}

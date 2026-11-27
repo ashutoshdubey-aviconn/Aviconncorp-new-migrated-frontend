@@ -300,6 +300,30 @@ export class DashboardComponent implements OnInit {
     localStorage.setItem("baseline", 'true');
   }
 
+  /* Top bar page name and the Change Password dialog (2026-11-27). */
+  currentYear = new Date().getFullYear();
+  showPasswordDialog = false;
+  private static readonly PAGE_NAMES: Record<string, string> = {
+    superadmin: 'Home', customer: 'Customer', whouser: 'Site', energy_saving: 'Site',
+    wh_metering: 'Site Metering', baseline: 'Baseline', admin: 'Admin', lightsData: 'Lights Data',
+    firealarm_monitoring_system: 'Fire Pump', firealarm_equipments_system: 'Fire Equipment',
+    fireAlarm: 'Fire Alarm', fems: 'Fire Equipment', loadData: 'Load Data', submetering: 'Sub-metering',
+  };
+
+  get pageName(): string {
+    return DashboardComponent.PAGE_NAMES[this.dashboardType] ?? '';
+  }
+
+  openPasswordDialog() {
+    this.changePasswordModel.oldpassword = '';
+    this.changePasswordModel.newpassword = '';
+    this.showPasswordDialog = true;
+  }
+
+  closePasswordDialog() {
+    this.showPasswordDialog = false;
+  }
+
   logOut() {
     console.log('system is going to logout')
     localStorage.clear();
@@ -356,10 +380,13 @@ export class DashboardComponent implements OnInit {
       (
         response => {
           //console.log("server_Res: ", data);
-          if (response['result'] == '1')
+          if (response['result'] == '1') {
             this.data.success(response['msg']);
-          else
+            this.closePasswordDialog();
+          }
+          else {
             this.data.warn(response['msg']);
+          }
         },
 
         error => {
