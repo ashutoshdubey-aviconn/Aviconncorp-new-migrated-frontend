@@ -158,11 +158,11 @@ p{
     left:0;
     z-index:5;
     background:#222222;
-    padding: 6px 16px;
+    padding: 10px 16px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 13px;
+    font-size: 15px;
     border-top: 1px solid #333;
   }
   .text-muted {
@@ -172,10 +172,8 @@ p{
 
 
 /* ---- Outer layout (2026-11-27) ---- */
-.shell-title { display: flex; align-items: baseline; gap: 8px; min-width: 0; overflow: hidden; white-space: nowrap; }
-.shell-app { font-size: 13px; color: #9a9a9a; letter-spacing: .03em; text-transform: uppercase; }
-.shell-sep { color: #ff7a01; }
-.shell-page { font-size: 16px; font-weight: 600; color: #fff; overflow: hidden; text-overflow: ellipsis; }
+.shell-clock { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #bdbdbd; white-space: nowrap; overflow: hidden; }
+.shell-clock .fa { color: #ff7a01; }
 .shell-user {
   display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0;
   padding: 4px 12px; border: 1px solid #444; border-radius: 999px;
@@ -188,13 +186,12 @@ p{
 .shell-nav .shell-link .fa { color: #ff7a01; margin-right: 6px; }
 .shell-nav .shell-link:hover { background: #2e2e2e; }
 .shell-nav .shell-link.active { border-left-color: #ff7a01; background: #2a2a2a; font-weight: 600; }
-.shell-nav-bottom { position: absolute; left: 0; right: 0; bottom: 44px; border-top: 1px solid #383838; padding-top: 4px; }
 /* room for the fixed footer under every page */
-mat-sidenav-content { padding-bottom: 40px; }
+mat-sidenav-content { padding-bottom: 48px; }
 .footer-left { color: #9a9a9a; }
 .footer-right { display: flex; align-items: center; }
 #resetPasswordModal { overflow-y: auto; }
 @media (max-width: 600px) {
-  .shell-app { display: none; }
+  .shell-clock { font-size: 12px; }
   .shell-user-name { max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }

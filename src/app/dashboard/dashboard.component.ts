@@ -1,6 +1,6 @@
 import { GlobalService } from './../services/global.service';
 import { DataService } from './../services/data.service';
-import { Component, OnInit, Input, Inject } from '@angular/core';
+import { Component, OnInit, Input, Inject, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { SHARED_MAT_MODULES } from '../shared/material-imports';
 import { CustomerDashboardComponent } from '../customer-dashboard/customer-dashboard.component';
@@ -63,7 +63,7 @@ import { DialogSwitchdashComponent } from '../dialog-switchdash/dialog-switchdas
     MatDialogModule
   , ...SHARED_MAT_MODULES]
 })
-export class DashboardComponent implements OnInit {
+export class DashboardComponent implements OnInit, OnDestroy {
   isSupperAdmin = true;
 
   siteId: any;
@@ -300,18 +300,15 @@ export class DashboardComponent implements OnInit {
     localStorage.setItem("baseline", 'true');
   }
 
-  /* Top bar page name and the Change Password dialog (2026-11-27). */
+  /* Top bar clock and the Change Password dialog (2026-11-27). */
   currentYear = new Date().getFullYear();
   showPasswordDialog = false;
-  private static readonly PAGE_NAMES: Record<string, string> = {
-    superadmin: 'Home', customer: 'Customer', whouser: 'Site', energy_saving: 'Site',
-    wh_metering: 'Site Metering', baseline: 'Baseline', admin: 'Admin', lightsData: 'Lights Data',
-    firealarm_monitoring_system: 'Fire Pump', firealarm_equipments_system: 'Fire Equipment',
-    fireAlarm: 'Fire Alarm', fems: 'Fire Equipment', loadData: 'Load Data', submetering: 'Sub-metering',
-  };
+  /** Top bar clock (IST), moved on every 30 s; the timer stops with the page. */
+  now = new Date();
+  private readonly clockTimer = setInterval(() => (this.now = new Date()), 30000);
 
-  get pageName(): string {
-    return DashboardComponent.PAGE_NAMES[this.dashboardType] ?? '';
+  ngOnDestroy() {
+    clearInterval(this.clockTimer);
   }
 
   openPasswordDialog() {

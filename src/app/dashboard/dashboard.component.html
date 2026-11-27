@@ -17,10 +17,6 @@
       }
 
     </mat-nav-list>
-    <!-- Logout kept apart from Dashboard at the bottom of the side menu (2026-11-27) -->
-    <mat-nav-list class="shell-nav shell-nav-bottom">
-      <a mat-list-item class="shell-link" (click)="logOut()"><i class="fa fa-sign-out fa-fw" aria-hidden="true"></i> Logout</a>
-    </mat-nav-list>
   </mat-sidenav>
 
   <mat-sidenav-content>
@@ -31,13 +27,13 @@
           <mat-icon aria-label="side nav toggle icon">menu</mat-icon>
         </button>
       }
-      <!-- App and page name on the left, user menu on the right (2026-11-27). The old
+      <!-- Date and time (IST) on the left, user menu on the right (2026-11-27). The old
            user icon was a Font Awesome 5 class (fas) that this app does not load, so it was
-           blank and Change Password could not be opened. -->
+           blank and Change Password could not be opened. Logout is only in this menu. -->
       <div class="header_container">
-        <div class="shell-title">
-          <span class="shell-app">Smart Energy Management</span>
-          @if (pageName) { <span class="shell-sep">&rsaquo;</span><span class="shell-page">{{pageName}}</span> }
+        <div class="shell-clock" title="Current time (IST)">
+          <i class="fa fa-clock-o" aria-hidden="true"></i>
+          <span>{{now | date:'EEE, dd MMM yyyy · HH:mm':'+0530'}}</span>
         </div>
         <button type="button" class="shell-user" [matMenuTriggerFor]="menu" aria-label="User menu">
           <i class="fa fa-user-circle" aria-hidden="true"></i>
