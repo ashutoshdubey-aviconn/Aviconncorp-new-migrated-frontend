@@ -94,7 +94,7 @@
   <!-- <a class="btn btn-default"><i class="fa fa-home"></i></a> -->
 
   <!-- Alarm Priority List Table Start -->
-  <div class="mt-5">
+  <div class="home-section">
     <div class="row">
       <div class="col-sm-12 ">
         <div class="panel-heading alarm-heading">
@@ -209,23 +209,17 @@
 
 
   <!-- Customer Details Table  Start-->
-  <div class="mt-5">
+  <div class="home-section">
     <div class="row">
       <div class="col-sm-12 "> 
 
-        <div class="panel-heading">
-          <div class="row">
-          <div class="col-md-8">
-          <i class="fa fa-bar-chart-o"></i> Customer Details </div>
-
-        </div>
+        <!-- Same heading as Active Alarms: title left, search right (2026-11-27) -->
+        <div class="panel-heading alarm-heading">
+          <span><i class="fa fa-bar-chart-o"></i> Customer Details</span>
+          <input class="alarm-filter" type="search" placeholder="Search customer…" aria-label="Search customers"
+                 [value]="customerFilter" (input)="applyFilter($any($event.target).value)" autocomplete="off">
         </div>
         <div class="chart-body">
-          <div class="example-header" fxLayout="row">     
-            <mat-form-field >
-              <input matInput class="matInputFilterBar" [value]="customerFilter" (keyup)="applyFilter($event.target.value)" placeholder="Search" autocomplete="off">
-            </mat-form-field>
-          </div>
           <div class="example-container mat-elevation-z8">
             <mat-table [dataSource]="dataSource" matSort (matSortChange)="saveCustomerTable()">
 

@@ -511,3 +511,7 @@ td{
 /* Open a day or more: an outage not solved yet. */
 .open-for { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .open-for.long { color: #ff9b5c; font-weight: 600; }
+
+/* ---- Even gaps and headings on Home (2026-11-27) ---- */
+.home-section { margin-top: 24px; }
+.alarm-heading { min-height: 48px; padding: 6px 12px; font-size: 16px; }

@@ -497,3 +497,16 @@
    font-weight: 400;
    margin: 0 8px;
 }
+
+/* ---- Chart header and buttons, tighter and aligned (2026-11-27) ---- */
+.heading-panel { padding: 6px 12px; margin-top: 0; }
+.heading-panel > .row { display: flex; flex-wrap: wrap; align-items: center; margin: 0; row-gap: 6px; }
+.heading-panel > .row > [class*="col-"] { padding: 0 6px; display: flex; align-items: center; }
+.heading-panel > .row > [class*="col-"]:first-child { padding-left: 0; }
+.heading-panel mat-form-field {
+  --mat-form-field-container-height: 38px;
+  --mat-form-field-container-vertical-padding: 7px;
+  margin: 0;
+}
+.chart-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 10px; }
+.chart-actions button.md-button { margin: 0 !important; float: none !important; }

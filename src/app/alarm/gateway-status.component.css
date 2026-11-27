@@ -1,6 +1,6 @@
 :host {
   display: block;
-  margin-top: 3rem;
+  margin-top: 24px;
   --gw-bg: #222222;
   --gw-surface: #2c2c2c;
   --gw-accent: #ff7a01;
@@ -20,8 +20,9 @@
   background: var(--gw-accent);
   color: #fff;
   padding: 6px 12px;
+  min-height: 48px;
 }
-.gw-header h2 { font-size: 18px; font-weight: 500; margin: 0; }
+.gw-header h2 { font-size: 16px; font-weight: 400; margin: 0; }
 
 .icon-btn, .link-btn { background: transparent; border: 0; color: inherit; cursor: pointer; font: inherit; }
 .icon-btn { width: 36px; height: 36px; border-radius: 50%; font-size: 18px; }

@@ -168,11 +168,11 @@
             <div class="col-sm-12 ">
               <div class="heading-panel">
                 <div class="row">
-                  <div class="col-md-7" style="margin-top: 20px;">
+                  <div class="col-md-7">
                     Total Energy Consumption
                   </div>
                   <div class="col-md-3">
-                    <mat-form-field appearance="outline">
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
                       <input matInput [max]="maxDate" [min]="minDate" [matDatepicker]="picker1"
                         [formControl]="date" [value]="date.value" (dateChange)="columnGraphFilterChanged()">
                       <mat-datepicker-toggle matSuffix [for]="picker1"></mat-datepicker-toggle>
@@ -181,7 +181,7 @@
                   </div>
                   @if (showIntervalOptions) {
                     <div class="col-md-2">
-                      <mat-form-field appearance="outline">
+                      <mat-form-field appearance="outline" subscriptSizing="dynamic">
                         <mat-select [(value)]="selected_task"
                           (selectionChange)="columnGraphFilterChanged()">
                           @for (interval of intervals; track interval) {
@@ -211,27 +211,17 @@
                   [isOneToOne]="oneToOneFlag" style="width: 100%; height: 100%; display: block;"></app-highcharts>
                 </div>
               }
-              <div class="row">
-                <div class="col-6"></div>
-                <div class="col-6">
-                  <button class="md-raised md-primary md-button md-link-ripple" type="button"
-                    style="float: right;" (click)="exportExcelData()">
-                    <span class="ng-scope">Export Excel</span>
-                  </button>
-                  <button class="md-raised md-primary md-button md-link-ripple" type="button" id="excelbtn"
-                    style="float: right;" (click)="changeGraphStacking()">
-                    <span class="ng-scope">Change Graph</span>
-                  </button>
-                  <button class="md-raised md-primary md-button md-link-ripple" id="button" type="button"
-                    (click)="reenable()">
-                    @if (graphShown) {
-                      <span class="ng-scope">Disable All</span>
-                    }
-                    @if (!graphShown) {
-                      <span class="ng-scope">Enable All</span>
-                    }
-                  </button>
-                </div>
+              <!-- one right-aligned row with even gaps (2026-11-27) -->
+              <div class="chart-actions">
+                <button class="md-raised md-primary md-button md-link-ripple" type="button" (click)="reenable()">
+                  {{ graphShown ? 'Disable All' : 'Enable All' }}
+                </button>
+                <button class="md-raised md-primary md-button md-link-ripple" type="button" (click)="changeGraphStacking()">
+                  Change Graph
+                </button>
+                <button class="md-raised md-primary md-button md-link-ripple" type="button" (click)="exportExcelData()">
+                  Export Excel
+                </button>
               </div>
             </div>
           </div>
