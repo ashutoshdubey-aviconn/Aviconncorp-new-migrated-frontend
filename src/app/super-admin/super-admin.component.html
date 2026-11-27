@@ -102,6 +102,42 @@
           <input class="alarm-filter" type="search" placeholder="Filter by customer, site, alarm…"
                  aria-label="Filter alarms" [value]="alarmFilter" (input)="applyAlarmFilter($any($event.target).value)">
         </div>
+        <!-- Alarm -> Customer -> Site: each list narrows the next one (2026-11-27) -->
+        <div class="alarm-picks">
+          <label class="alarm-pick">
+            <span>Alarm</span>
+            <select [value]="alarmPick" (change)="pickAlarm('alarm', $any($event.target).value)" aria-label="Alarm type">
+              <option value="" [selected]="!alarmPick">All alarms ({{alarmDataSource?.data?.length || 0}})</option>
+              @for (o of alarmOptions; track o.name) {
+                <option [value]="o.name" [selected]="o.name === alarmPick">{{o.name}} ({{o.count}})</option>
+              }
+            </select>
+          </label>
+          <span class="alarm-pick-arrow" aria-hidden="true">&rsaquo;</span>
+          <label class="alarm-pick">
+            <span>Customer</span>
+            <select [value]="customerPick" (change)="pickAlarm('customer', $any($event.target).value)" aria-label="Customer">
+              <option value="" [selected]="!customerPick">All customers ({{customerOptions.length}})</option>
+              @for (o of customerOptions; track o.name) {
+                <option [value]="o.name" [selected]="o.name === customerPick">{{o.name}} ({{o.count}})</option>
+              }
+            </select>
+          </label>
+          <span class="alarm-pick-arrow" aria-hidden="true">&rsaquo;</span>
+          <label class="alarm-pick">
+            <span>Site</span>
+            <select [value]="sitePick" (change)="pickAlarm('site', $any($event.target).value)" aria-label="Site">
+              <option value="" [selected]="!sitePick">All sites ({{siteOptions.length}})</option>
+              @for (o of siteOptions; track o.name) {
+                <option [value]="o.name" [selected]="o.name === sitePick">{{o.name}} ({{o.count}})</option>
+              }
+            </select>
+          </label>
+          <span class="alarm-pick-result">{{alarmDataSource?.filteredData?.length || 0}} shown</span>
+          @if (alarmPicksActive) {
+            <button type="button" class="alarm-pick-clear" (click)="clearAlarmPicks()">Clear</button>
+          }
+        </div>
         <div class="chart-body customer-table">
           <div class="example-container mat-elevation-z8">
             <mat-table [dataSource]="alarmDataSource" matSort matSortActive="lastSeen" matSortDirection="desc" class="alarm-table" (matSortChange)="saveAlarmTable()">
