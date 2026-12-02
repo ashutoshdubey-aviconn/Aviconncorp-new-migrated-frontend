@@ -238,7 +238,10 @@ export class DataService {
     return this.http.post(this.baseUrl + 'avgData/',data,this.getAuthHeaders())
   }
   excelDataValue(data:any){
-    return this.http.post(this.baseUrl + 'DownloadExcel/',data,{observe:"response",responseType:"blob"})
+    // Sends the login token: DownloadExcel/ needs a login since 2026-12-03.
+    const token = localStorage.getItem('token');
+    const headers = new HttpHeaders({'Content-Type': 'application/json; charset=utf-8', 'Authorization': 'Token ' + token});
+    return this.http.post(this.baseUrl + 'DownloadExcel/', data, {observe: "response", responseType: "blob", headers})
   }
 
   load_live_graph(data:any){
