@@ -84,3 +84,43 @@ body{
 /* Phone layout (side menu hidden, menu button in the top bar): start right of that button. */
 .mat-toolbar.shell-bar-handset ~ * #breadcrumb:not(.page-header) { left: 56px !important; }
 .mat-toolbar.shell-bar-handset ~ * #breadcrumb.page-header { padding-left: 66px !important; }
+/* Flat breadcrumb that belongs to the top bar (2026-12-02): text links with › separators instead of
+   grey arrow boxes, which looked detached ("floating") on the darker bar. Overrides the old
+   .btn-breadcrumb arrow styles copied into each page's CSS. */
+.mat-toolbar.mat-primary { border-bottom: 1px solid #3a3a3a; }
+#breadcrumb .btn-breadcrumb { align-items: center; background: transparent; box-shadow: none; }
+#breadcrumb .btn-breadcrumb > .btn {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: #c8c8c8 !important;
+  padding: 4px 0 !important;
+  font-size: 14px;
+  line-height: 20px;
+  cursor: pointer;
+}
+#breadcrumb .btn-breadcrumb > .btn:hover,
+#breadcrumb .btn-breadcrumb > .btn:focus-visible { color: #ffffff !important; text-decoration: underline; }
+#breadcrumb .btn-breadcrumb > .btn:after { content: none !important; display: none !important; }
+#breadcrumb .btn-breadcrumb > .btn:before { content: none !important; display: none !important; }
+#breadcrumb .btn-breadcrumb > .btn:not(:first-child):before {
+  content: "\203A" !important;   /* › */
+  display: inline-block !important;
+  position: static !important;
+  width: auto !important;
+  height: auto !important;
+  border: 0 !important;
+  margin: 0 10px !important;
+  color: #777777;
+  text-decoration: none;
+}
+#breadcrumb .btn-breadcrumb > .btn > div { display: inline; }
+#breadcrumb .btn-breadcrumb > .btn .fa-home { color: #ff7a01; font-size: 16px; }
+#breadcrumb .btn-breadcrumb > .btn:last-child,
+#breadcrumb .btn-breadcrumb > .btn.current {
+  color: #ff7a01 !important;
+  font-weight: 600;
+  cursor: default;
+  text-decoration: none;
+}
