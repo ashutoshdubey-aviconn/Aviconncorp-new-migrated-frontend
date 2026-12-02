@@ -30,3 +30,57 @@ body{
 .mat-mdc-form-field-infix {
   min-width: 0;
 }
+
+/* Breadcrumb on the top bar line, left of the user menu (2026-12-02, user request; the date
+   and time were removed from the top bar). Every page has a fixed #breadcrumb that used to
+   sit under the 64 px top bar at top 50 px; each page's content moved up by the same 50 px.
+   Pages with a .page-header (Site, Baseline) keep their action buttons and the site name row. */
+#breadcrumb {
+  top: 0 !important;
+  z-index: 1000 !important;
+}
+#breadcrumb:not(.page-header) {
+  left: 200px !important;
+  right: 190px !important;
+  width: auto !important;
+  height: 64px;
+  margin: 0 !important;
+  padding: 0 25px;
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  background: transparent !important;
+  pointer-events: none;            /* the empty part never blocks the top bar */
+}
+#breadcrumb:not(.page-header) > * { pointer-events: auto; }
+/* Site / Baseline header: breadcrumb on the top bar line; site name (left) and the page's
+   buttons (right) on the row below. The first row is see-through and lets clicks through,
+   so the user menu shows and works. */
+#breadcrumb.page-header {
+  padding-top: 14px !important;
+  padding-bottom: 8px !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "bc ." "site actions";
+  align-items: center;
+  column-gap: 16px;
+  row-gap: 8px;
+  background: linear-gradient(#222222, #222222) 0 64px / 100% calc(100% - 64px) no-repeat !important;
+  pointer-events: none;
+}
+#breadcrumb.page-header .header-row { display: contents !important; }
+#breadcrumb.page-header > *,
+#breadcrumb.page-header .header-row > * { pointer-events: auto; }
+#breadcrumb.page-header #bc2 { grid-area: bc; justify-self: start; }
+#breadcrumb.page-header .header-actions { grid-area: actions; }
+#breadcrumb.page-header .header-site {
+  grid-area: site;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+/* Phone layout (side menu hidden, menu button in the top bar): start right of that button. */
+.mat-toolbar.shell-bar-handset ~ * #breadcrumb:not(.page-header) { left: 56px !important; }
+.mat-toolbar.shell-bar-handset ~ * #breadcrumb.page-header { padding-left: 66px !important; }

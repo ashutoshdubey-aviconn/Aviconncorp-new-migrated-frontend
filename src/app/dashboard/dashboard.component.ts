@@ -1,6 +1,6 @@
 import { GlobalService } from './../services/global.service';
 import { DataService } from './../services/data.service';
-import { Component, OnInit, Input, Inject, OnDestroy } from '@angular/core';
+import { Component, OnInit, Input, Inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { SHARED_MAT_MODULES } from '../shared/material-imports';
 import { CustomerDashboardComponent } from '../customer-dashboard/customer-dashboard.component';
@@ -63,7 +63,7 @@ import { DialogSwitchdashComponent } from '../dialog-switchdash/dialog-switchdas
     MatDialogModule
   , ...SHARED_MAT_MODULES]
 })
-export class DashboardComponent implements OnInit, OnDestroy {
+export class DashboardComponent implements OnInit {
   isSupperAdmin = true;
 
   siteId: any;
@@ -292,13 +292,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
   /* Top bar clock and the Change Password dialog (2026-11-27). */
   currentYear = new Date().getFullYear();
   showPasswordDialog = false;
-  /** Top bar clock (IST), moved on every 30 s; the timer stops with the page. */
-  now = new Date();
-  private readonly clockTimer = setInterval(() => (this.now = new Date()), 30000);
-
-  ngOnDestroy() {
-    clearInterval(this.clockTimer);
-  }
 
   openPasswordDialog() {
     this.changePasswordModel.oldpassword = '';

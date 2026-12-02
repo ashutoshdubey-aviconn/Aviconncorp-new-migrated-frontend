@@ -27,14 +27,12 @@
           <mat-icon aria-label="side nav toggle icon">menu</mat-icon>
         </button>
       }
-      <!-- Date and time (IST) on the left, user menu on the right (2026-11-27). The old
-           user icon was a Font Awesome 5 class (fas) that this app does not load, so it was
-           blank and Change Password could not be opened. Logout is only in this menu. -->
+      <!-- User menu on the right (2026-11-27). The old user icon was a Font Awesome 5 class
+           (fas) that this app does not load, so it was blank and Change Password could not be
+           opened. Logout is only in this menu. Left of it: each page's breadcrumb, which is
+           placed on this line by styles.css (2026-12-02; the date and time were removed). -->
       <div class="header_container">
-        <div class="shell-clock" title="Current time (IST)">
-          <i class="fa fa-clock-o" aria-hidden="true"></i>
-          <span>{{now | date:'EEE, dd MMM yyyy · HH:mm':'+0530'}}</span>
-        </div>
+        <span class="shell-spacer"></span>
         <button type="button" class="shell-user" [matMenuTriggerFor]="menu" aria-label="User menu">
           <i class="fa fa-user-circle" aria-hidden="true"></i>
           <span class="shell-user-name">{{UserName}}</span>

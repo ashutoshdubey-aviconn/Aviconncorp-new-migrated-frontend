@@ -498,7 +498,7 @@ body {
   }
   #page-wrapper {
    width: 100%;
-   padding: 90px 25px 24px 25px;
+   padding: 76px 25px 24px 25px;  /* 90 before 2026-12-02; same as Home */
    background: #0F0F0F;
 
 }

@@ -172,8 +172,7 @@ p{
 
 
 /* ---- Outer layout (2026-11-27) ---- */
-.shell-clock { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #bdbdbd; white-space: nowrap; overflow: hidden; }
-.shell-clock .fa { color: #ff7a01; }
+.shell-spacer { flex: 1; }
 .shell-user {
   display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0;
   padding: 4px 12px; border: 1px solid #444; border-radius: 999px;
@@ -192,6 +191,5 @@ mat-sidenav-content { padding-bottom: 48px; }
 .footer-right { display: flex; align-items: center; }
 #resetPasswordModal { overflow-y: auto; }
 @media (max-width: 600px) {
-  .shell-clock { font-size: 12px; }
   .shell-user-name { max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }

@@ -266,5 +266,5 @@
 
 /* Content starts below the fixed header (breadcrumb + site name). */
 .baseline-page {
-   padding-top: 150px;
+   padding-top: 122px;  /* 150 before 2026-12-02 (header now 109 px) */
 }
