@@ -1,0 +1,62 @@
+/* Lights & Max Units panel (2026-12-02). Shares alarm.component.css and sync-status.component.css. */
+.lights-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 12px 0;
+  font-size: 13px;
+}
+.lights-bar label { font-weight: 600; }
+.num, .label {
+  background: var(--alarm-surface);
+  border: 1px solid #555;
+  color: var(--alarm-text);
+  color-scheme: dark;
+  padding: 3px 6px;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 13px;
+}
+.num { width: 84px; text-align: right; }
+.label { width: 200px; }
+.num:focus-visible, .label:focus-visible, .btn-small:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+.btn-small {
+  background: var(--alarm-accent);
+  border: 1px solid var(--alarm-accent);
+  color: #fff;
+  border-radius: 4px;
+  padding: 3px 12px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.btn-small.secondary { background: transparent; border-color: #555; color: var(--alarm-text); }
+.btn-small:disabled { opacity: 0.45; cursor: default; }
+
+.ok, .err-line { margin: 0; padding: 8px 12px 0; font-size: 13px; }
+.ok { color: var(--prio-low, #5cb85c); }
+.err-line { color: var(--prio-high, #e5534b); }
+
+.lights th.n, .lights td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lights td.strong { font-weight: 600; }
+.lights tr.inactive td { opacity: 0.6; }
+.lights tr.editor-row td { background: var(--alarm-surface); }
+
+.editor { display: flex; flex-direction: column; gap: 8px; padding: 6px 0; }
+.editor .group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.editor-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.editor-actions .spacer { flex: 1; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

@@ -29,6 +29,7 @@ import { AlarmComponent } from '../alarm/alarm.component';
 import { ConsumptionSpikeSpreadComponent } from '../alarm/consumption-spike-spread.component';
 import { AlarmSettingsComponent } from '../alarm/alarm-settings.component';
 import { SyncStatusComponent } from '../alarm/sync-status.component';
+import { AisleLightsComponent } from '../alarm/aisle-lights.component';
 import { HighchartsStandaloneComponent } from '../highcharts/highcharts-standalone.component';
 import { SHARED_MAT_MODULES } from '../shared/material-imports';
 import { estimatedSubtitle, markEstimatedHours } from '../shared/estimated-hours';
@@ -66,7 +67,7 @@ export interface KeyValueIf {
   templateUrl: './warehouse.component.html',
   styleUrls: ['./warehouse.component.css'],
   standalone: true,
-  imports: [ReactiveFormsModule, FormsModule, MatTableModule, MatPaginatorModule, MatSortModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDatepickerModule, MatNativeDateModule, MatButtonModule, MatIconModule, MatMenuModule, MatSidenavModule, MatToolbarModule, MatListModule, HighchartsStandaloneComponent, AlarmComponent, ConsumptionSpikeSpreadComponent, AlarmSettingsComponent, SyncStatusComponent, ...SHARED_MAT_MODULES]
+  imports: [ReactiveFormsModule, FormsModule, MatTableModule, MatPaginatorModule, MatSortModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDatepickerModule, MatNativeDateModule, MatButtonModule, MatIconModule, MatMenuModule, MatSidenavModule, MatToolbarModule, MatListModule, HighchartsStandaloneComponent, AlarmComponent, ConsumptionSpikeSpreadComponent, AlarmSettingsComponent, SyncStatusComponent, AisleLightsComponent, ...SHARED_MAT_MODULES]
 })
 
 
@@ -317,6 +318,13 @@ export class WarehouseComponent implements OnInit {
   openSyncStatus() {
     this.showSyncStatus = true;
     setTimeout(() => document.getElementById('sync-status')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }
+
+  /** Lights & Max Units panel (Super Admin): lights per aisle and the max units (aisleLights/ API). */
+  showLights = false;
+  openLights() {
+    this.showLights = true;
+    setTimeout(() => document.getElementById('aisle-lights')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   }
 
   /** Alarm settings panel (Super Admin): Auto / Manual / Off per alarm type (alarmSettings/ API). */

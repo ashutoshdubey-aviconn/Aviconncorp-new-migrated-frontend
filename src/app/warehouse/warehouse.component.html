@@ -26,6 +26,10 @@
                 (click)="openSyncStatus()" title="Is every aisle sending its data? Recovery requests for the gaps">
           Sync/Recovery Status
         </button>
+        <button type="button" class="btn btn-float btn-primary"
+                (click)="openLights()" title="Lights of each aisle and the max units they allow">
+          Lights &amp; Max Units
+        </button>
       }
       @if (customerOnly) {
         <button type="button" class="btn btn-float btn-primary" (click)="baseline()">Baseline</button>
@@ -204,6 +208,11 @@
             @if (showSyncStatus) {
               <app-sync-status id="sync-status" [siteId]="alarmSiteId" [siteName]="sitename"
                                (closed)="showSyncStatus = false"></app-sync-status>
+            }
+            <!--Lights and max units (Super Admin)-->
+            @if (showLights) {
+              <app-aisle-lights id="aisle-lights" [siteId]="alarmSiteId" [siteName]="sitename"
+                                (closed)="showLights = false"></app-aisle-lights>
             }
             <!--Alarm settings (Super Admin)-->
             @if (showAlarmSettings) {

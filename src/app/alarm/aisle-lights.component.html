@@ -1,0 +1,128 @@
+<section class="alarm-panel" aria-labelledby="aisle-lights-title">
+  <header class="alarm-header">
+    <h2 id="aisle-lights-title"><i class="fa fa-lightbulb-o" aria-hidden="true"></i> Lights &amp; Max Units
+      @if (siteName()) { <span class="site">· {{ siteName() }}</span> }
+    </h2>
+    <div class="actions">
+      <button type="button" class="icon-btn" (click)="load()" aria-label="Reload lights" title="Reload">
+        <i class="fa fa-refresh" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="icon-btn" (click)="closed.emit()" aria-label="Close lights" title="Close">
+        <i class="fa fa-times" aria-hidden="true"></i>
+      </button>
+    </div>
+  </header>
+
+  <p class="hint">
+    Enter each aisle's lights as groups (count × watt, any size). <b>Expected units</b> = connected kW × hours
+    (EL aisles 24 h, NL aisles the site's NL hours). <b>Max units</b> = expected + the buffer % for other loads.
+    A day above the max raises <b>Above Max Possible Consumption</b>; the reading is kept as reported.
+  </p>
+
+  @switch (state()) {
+    @case ('loading') {
+      <div class="state" role="status"><mat-spinner diameter="28"></mat-spinner> Loading lights…</div>
+    }
+    @case ('error') {
+      <div class="state error" role="alert">Couldn't load the lights: {{ error() }}
+        <button type="button" class="link-btn" (click)="load()">Try again</button>
+      </div>
+    }
+    @default {
+      @if (data(); as d) {
+        <div class="lights-bar">
+          <label for="light-buffer">Buffer for other loads</label>
+          <input id="light-buffer" class="num" type="number" min="0" max="500" step="1"
+                 [ngModel]="buffer()" (ngModelChange)="buffer.set($event)">
+          <span>%</span>
+          <button type="button" class="btn-small" [disabled]="saving() || buffer() === d.buffer_percent"
+                  (click)="saveBuffer()">Save</button>
+          <span class="muted">NL hours: {{ d.nl_operation_hours ?? 'not set (baseline hours used)' }}</span>
+        </div>
+        @if (message()) { <p class="ok" role="status">{{ message() }}</p> }
+        @if (saveError()) { <p class="err-line" role="alert">{{ saveError() }}</p> }
+
+        <p class="summary">
+          {{ d.totals.lights }} lights · {{ d.totals.connected_kw | number:'1.0-3' }} kW connected ·
+          expected {{ d.totals.expected_daily_kwh | number:'1.0-2' }} kWh/day ·
+          max {{ d.totals.max_daily_kwh | number:'1.0-2' }} kWh/day (aisles with lights only)
+        </p>
+
+        @if (d.aisles.length === 0) {
+          <div class="state empty">No aisles on this site.</div>
+        } @else {
+          <div class="table-scroll">
+            <table class="grid lights">
+              <thead>
+                <tr>
+                  <th scope="col">Aisle</th>
+                  <th scope="col">Supply</th>
+                  <th scope="col">Lights</th>
+                  <th scope="col" class="n">kW</th>
+                  <th scope="col" class="n">Expected kWh/day</th>
+                  <th scope="col" class="n">Max kWh/day</th>
+                  <th scope="col" class="n">Max kWh/h</th>
+                  <th scope="col"><span class="sr-only">Edit</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of d.aisles; track row.aisle_id) {
+                  <tr [class.inactive]="!row.is_active">
+                    <td>{{ row.aisle_name }}<div class="muted mono">leg {{ row.leg_id }}</div></td>
+                    <td>{{ row.supply }} · {{ row.hours ?? '–' }} h</td>
+                    <td>
+                      @if (row.groups.length) { {{ summary(row) }} } @else { <span class="muted">Not entered</span> }
+                    </td>
+                    <td class="n">{{ row.lights ? (row.connected_kw | number:'1.0-3') : '–' }}</td>
+                    <td class="n">{{ row.expected_daily_kwh === null ? '–' : (row.expected_daily_kwh | number:'1.0-2') }}</td>
+                    <td class="n strong">{{ row.max_daily_kwh === null ? '–' : (row.max_daily_kwh | number:'1.0-2') }}</td>
+                    <td class="n">{{ row.max_hourly_kwh === null ? '–' : (row.max_hourly_kwh | number:'1.0-3') }}</td>
+                    <td>
+                      @if (editing() !== row.aisle_id) {
+                        <button type="button" class="btn-small" (click)="edit(row)"
+                                [attr.aria-label]="'Edit lights of ' + row.aisle_name">Edit</button>
+                      }
+                    </td>
+                  </tr>
+                  @if (editing() === row.aisle_id) {
+                    <tr class="editor-row">
+                      <td colspan="8">
+                        <div class="editor" role="group" [attr.aria-label]="'Lights of ' + row.aisle_name">
+                          @for (g of draft(); track $index; let i = $index) {
+                            <div class="group">
+                              <input class="num" type="number" min="1" step="1" [ngModel]="g.count"
+                                     (ngModelChange)="setGroup(i, 'count', $event)" aria-label="Number of lights">
+                              <span>×</span>
+                              <input class="num" type="number" min="1" max="5000" step="1" [ngModel]="g.watt"
+                                     (ngModelChange)="setGroup(i, 'watt', $event)" aria-label="Watt of one light"
+                                     [attr.list]="'watts'">
+                              <span>W</span>
+                              <input class="label" type="text" maxlength="50" placeholder="Label (e.g. Highbay)"
+                                     [ngModel]="g.label" (ngModelChange)="setGroup(i, 'label', $event)" aria-label="Label">
+                              <button type="button" class="icon-btn" (click)="removeGroup(i)" title="Remove this group"
+                                      aria-label="Remove this light group"><i class="fa fa-trash" aria-hidden="true"></i></button>
+                            </div>
+                          }
+                          <datalist id="watts">
+                            @for (w of commonWatts; track w) { <option [value]="w"></option> }
+                          </datalist>
+                          <div class="editor-actions">
+                            <button type="button" class="link-btn" (click)="addGroup()">+ Add a light group</button>
+                            <span class="muted">{{ draftKw() | number:'1.0-3' }} kW</span>
+                            <span class="spacer"></span>
+                            <button type="button" class="btn-small secondary" (click)="cancel()">Cancel</button>
+                            <button type="button" class="btn-small" [disabled]="saving()" (click)="save(row)">Save</button>
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+    }
+  }
+</section>

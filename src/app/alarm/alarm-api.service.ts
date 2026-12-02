@@ -308,6 +308,45 @@ export interface SpreadHistory {
   spreads: AppliedSpread[];
 }
 
+// ---- /api/aisleLights/ (Super_Admin only, 2026-12-02) ---------------------
+
+/** One group of identical lights on an aisle, e.g. 40 x 20 W. */
+export interface LightGroup {
+  id?: number;
+  label: string;
+  watt: number;
+  count: number;
+}
+
+/** An aisle with its lights and the units they allow (null: no lights or no hours). */
+export interface AisleLightsRow {
+  aisle_id: number;
+  leg_id: string | null;
+  aisle_name: string;
+  is_active: boolean;
+  data_site_id: number;
+  buffer_percent: number;
+  groups: LightGroup[];
+  supply: 'EL' | 'NL';
+  hours: number | null;
+  lights: number;
+  connected_kw: number;
+  expected_daily_kwh: number | null;
+  max_daily_kwh: number | null;
+  max_hourly_kwh: number | null;
+}
+
+export interface AisleLights {
+  status: number;
+  site_id: number;
+  site_name: string;
+  buffer_percent: number;
+  nl_operation_hours: number | null;
+  aisles: AisleLightsRow[];
+  totals: { lights: number; connected_kw: number; expected_daily_kwh: number; max_daily_kwh: number };
+  msg?: string;
+}
+
 // ---- /api/alarmSettings/ (Super_Admin only) -------------------------------
 
 /** "default" = no setting on the site: the alarm works as before (site fields and defaults). */
@@ -504,6 +543,25 @@ export class AlarmApiService {
   /** Save one alarm type's setting; returns the site's settings. Errors: HTTP 400 with {msg}. */
   saveAlarmSetting(siteId: number, change: AlarmSettingChange): Observable<AlarmSettings> {
     return this.http.post<AlarmSettings>(this.baseUrl + 'alarmSettings/', { site_id: siteId, ...change }, this.authOptions());
+  }
+
+  /** Lights of every aisle of a site and the max units they allow (Super_Admin). */
+  aisleLights(siteId: number): Observable<AisleLights> {
+    const params = new HttpParams().set('site_id', String(siteId));
+    return this.http.get<AisleLights>(this.baseUrl + 'aisleLights/', { ...this.authOptions(), params });
+  }
+
+  /** Replace one aisle's light groups ([] removes them). Errors: HTTP 400 with {msg}. */
+  saveAisleLights(siteId: number, aisleId: number, groups: LightGroup[]): Observable<AisleLights> {
+    const body = { site_id: siteId, aisle_id: aisleId,
+                   groups: groups.map(g => ({ label: g.label, watt: g.watt, count: g.count })) };
+    return this.http.post<AisleLights>(this.baseUrl + 'aisleLights/', body, this.authOptions());
+  }
+
+  /** Set the buffer % for other loads on top of the lights. */
+  saveLightBuffer(siteId: number, bufferPercent: number): Observable<AisleLights> {
+    return this.http.post<AisleLights>(this.baseUrl + 'aisleLights/', { site_id: siteId, buffer_percent: bufferPercent },
+                                       this.authOptions());
   }
 
   /** Super admin: active issues of every live site (last 30 days), grouped by customer. */
