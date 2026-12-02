@@ -46,3 +46,5 @@
 .light-group input[type="text"] {
   background: #2c2c2c; border: 1px solid #555; color: #f1f1f1; border-radius: 4px; padding: 3px 6px; width: 200px;
 }
+/* Lights & Max Units panel inside the Automatic baseline (demo, 2026-12-02). */
+.embedded-lights { padding: 0 12px 12px; }

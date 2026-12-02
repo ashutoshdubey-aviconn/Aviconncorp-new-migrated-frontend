@@ -34,6 +34,8 @@ export class AisleLightsComponent implements OnInit {
   readonly siteId = input.required<number>();
   readonly siteName = input<string | null>(null);
   readonly closed = output<void>();
+  /** Emitted after the lights or the buffer were saved (the Automatic baseline updates its table). */
+  readonly saved = output<AisleLights>();
 
   readonly commonWatts = COMMON_WATTS;
   readonly state = signal<LoadState>('loading');
@@ -107,7 +109,10 @@ export class AisleLightsComponent implements OnInit {
     this.api.saveAisleLights(this.siteId(), row.aisle_id, this.draft())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: d => { this.show(d); this.editing.set(null); this.message.set(d.msg ?? 'Saved.'); this.saving.set(false); },
+        next: d => {
+          this.show(d); this.editing.set(null); this.message.set(d.msg ?? 'Saved.'); this.saving.set(false);
+          this.saved.emit(d);
+        },
         error: (err: HttpErrorResponse) => { this.saveError.set(errorText(err)); this.saving.set(false); },
       });
   }
@@ -119,7 +124,7 @@ export class AisleLightsComponent implements OnInit {
     this.api.saveLightBuffer(this.siteId(), value)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: d => { this.show(d); this.message.set(d.msg ?? 'Saved.'); this.saving.set(false); },
+        next: d => { this.show(d); this.message.set(d.msg ?? 'Saved.'); this.saving.set(false); this.saved.emit(d); },
         error: (err: HttpErrorResponse) => { this.saveError.set(errorText(err)); this.saving.set(false); },
       });
   }

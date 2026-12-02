@@ -31,6 +31,10 @@
     <input id="bs-end" type="time" [value]="opEnd()" (change)="setOpEnd($any($event.target).value)">
     <span class="muted">(empty = keep the site's hours; EL aisles always 24 h)</span>
     <button type="button" class="primary-btn" [disabled]="!!formError() || state() === 'loading'" (click)="calculate()">Calculate</button>
+    <button type="button" class="link-btn" (click)="showLights.set(!showLights())" [attr.aria-expanded]="showLights()"
+            title="Lights of each aisle and the max units they allow">
+      <i class="fa fa-lightbulb-o" aria-hidden="true"></i> {{ showLights() ? 'Hide' : 'Show' }} Lights &amp; Max Units
+    </button>
     <p class="hint">
       Calculate only shows the baseline per aisle (average of the sample days) and changes nothing.
       Set baseline then saves it, sets the aisles active and the site live, saves the operation hours when given
@@ -39,6 +43,13 @@
     </p>
     @if (formError(); as f) { <p class="form-error" role="alert">{{ f }}</p> }
   </div>
+
+  @if (showLights()) {
+    <div class="embedded-lights">
+      <app-aisle-lights [siteId]="siteId()" [siteName]="siteName()" (closed)="showLights.set(false)"
+                        (saved)="lightsSaved($event)"></app-aisle-lights>
+    </div>
+  }
 
   @if (message(); as m) {
     <div class="message" role="status">{{ m }}</div>

@@ -4,6 +4,8 @@ import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { BaselineAisle, BaselineLightGroup, BaselinePlan, BaselineSetupRequest, BaselineSetupService } from './baseline-setup.service';
+import { AisleLightsComponent } from '../alarm/aisle-lights.component';
+import { AisleLights } from '../alarm/alarm-api.service';
 
 type LoadState = 'idle' | 'loading' | 'ready' | 'error';
 const MAX_SAMPLE_DAYS = 31;
@@ -22,7 +24,7 @@ const MAX_SAMPLE_DAYS = 31;
   styleUrls: ['../alarm/alarm.component.css', '../alarm/consumption-spike-spread.component.css', './baseline-setup.component.css'],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe, MatProgressSpinnerModule],
+  imports: [DecimalPipe, MatProgressSpinnerModule, AisleLightsComponent],
 })
 export class BaselineSetupComponent {
   private readonly api = inject(BaselineSetupService);
@@ -66,6 +68,9 @@ export class BaselineSetupComponent {
   /** Buffer % for other loads on top of the lights (shown from the site; sent only when changed). */
   readonly bufferPct = signal('');
   readonly commonWatts = [18, 20, 24, 36, 40, 60, 100, 150, 200];
+  /** The Lights & Max Units panel shown inside the Automatic baseline (demo, 2026-12-02; the site
+   *  page keeps its own button). */
+  readonly showLights = signal(true);
 
   readonly days = computed(() => {
     const keys = new Set<string>();
@@ -224,6 +229,28 @@ export class BaselineSetupComponent {
     const max = this.maxUnits(a);
     const v = this.parsed(a.leg_id);
     return max !== null && v !== null && v > max;
+  }
+
+  /** Lights saved in the embedded Lights & Max Units panel: show them in the table without a new
+   *  Calculate (lights edited here and not yet sent stay as they are). */
+  lightsSaved(d: AisleLights): void {
+    const plan = this.plan();
+    if (!plan) return;
+    const byLeg = new Map(d.aisles.map(r => [String(r.leg_id), r]));
+    const oldBuffer = plan.light_buffer_percent?.current;
+    this.plan.set({
+      ...plan,
+      light_buffer_percent: { current: d.buffer_percent, new: plan.light_buffer_percent?.new ?? null },
+      aisles: plan.aisles.map(a => {
+        const r = byLeg.get(a.leg_id);
+        if (!r) return a;
+        return { ...a, lights: {
+          groups: r.groups.map(g => ({ label: g.label, watt: g.watt, count: g.count })), changed: false,
+          lights: r.lights, connected_kw: r.connected_kw, expected_daily_kwh: r.expected_daily_kwh,
+          max_daily_kwh: r.max_daily_kwh, max_hourly_kwh: r.max_hourly_kwh } };
+      }),
+    });
+    if (oldBuffer === undefined || this.bufferPct() === String(oldBuffer)) this.bufferPct.set(String(d.buffer_percent));
   }
 
   /** The server already warned about this (avoid the same warning twice). */

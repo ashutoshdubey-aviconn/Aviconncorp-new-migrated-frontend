@@ -5,6 +5,7 @@ import { environment } from 'src/environments/environment';
 
 import { BaselineSetupComponent, validateHours } from './baseline-setup.component';
 import { BaselineSetupResult } from './baseline-setup.service';
+import { AisleLights } from '../alarm/alarm-api.service';
 
 const url = environment.alarmApiUrl + 'baselineSetup/';
 
@@ -27,6 +28,16 @@ const PREVIEW: BaselineSetupResult = {
   },
 };
 
+const LIGHTS: AisleLights = {
+  status: 200, site_id: 198, site_name: 'Yusen', buffer_percent: 20, nl_operation_hours: null,
+  aisles: [
+    { aisle_id: 1, leg_id: '1273', aisle_name: 'MTS-EL', is_active: true, data_site_id: 198, buffer_percent: 20,
+      groups: [{ id: 3, label: 'Tube', watt: 40, count: 10 }], supply: 'EL', hours: 24, lights: 10, connected_kw: 0.4,
+      expected_daily_kwh: 9.6, max_daily_kwh: 11.52, max_hourly_kwh: 0.48 },
+  ],
+  totals: { lights: 10, connected_kw: 0.4, expected_daily_kwh: 9.6, max_daily_kwh: 11.52 },
+};
+
 describe('BaselineSetupComponent', () => {
   let fixture: ComponentFixture<BaselineSetupComponent>;
   let http: HttpTestingController;
@@ -45,6 +56,9 @@ describe('BaselineSetupComponent', () => {
     cmp.sampleTo.set('2026-10-31');
     http = TestBed.inject(HttpTestingController);
     el = fixture.nativeElement;
+    fixture.detectChanges();
+    // The embedded Lights & Max Units panel loads the site's lights at once (open by default).
+    http.expectOne(r => r.url === environment.alarmApiUrl + 'aisleLights/' && r.method === 'GET').flush(LIGHTS);
     fixture.detectChanges();
   });
 
@@ -222,5 +236,19 @@ describe('BaselineSetupComponent', () => {
     cmp.bufferPct.set('12.5');
     expect(cmp.bufferError()).toContain('whole number');
     expect(cmp.canApply()).toBeFalse();
+  });
+
+  it('shows the Lights & Max Units panel inside the Automatic baseline and keeps the table in step', () => {
+    expect(el.textContent).toContain('Lights & Max Units');
+    expect(el.textContent).toContain('10 × 40 W Tube');
+    calculate();
+    // A save in the embedded panel updates the table's lights without a new Calculate.
+    cmp.lightsSaved({ ...LIGHTS, buffer_percent: 25 });
+    fixture.detectChanges();
+    const elAisle = cmp.plan()!.aisles.find(a => a.leg_id === '1273')!;
+    expect(cmp.lightGroups(elAisle)).toEqual([{ label: 'Tube', watt: 40, count: 10 }]);
+    expect(cmp.plan()!.light_buffer_percent!.current).toBe(25);
+    click('Hide Lights');
+    expect(el.querySelector('app-aisle-lights')).toBeNull();
   });
 });
