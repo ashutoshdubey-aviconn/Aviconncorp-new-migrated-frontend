@@ -68,6 +68,13 @@
             @for (n of p.notes; track n) { <li><i class="fa fa-info-circle" aria-hidden="true"></i> {{ n }}</li> }
           </ul>
         }
+        <div class="toolbar lights-buffer">
+          <label for="bs-buffer">Buffer for other loads (on top of the lights)</label>
+          <input id="bs-buffer" type="number" min="0" max="500" step="1" class="hours-input"
+                 [value]="bufferPct()" (input)="bufferPct.set($any($event.target).value); confirm.set(false)">
+          <span class="muted">% · Lights: count × watt per aisle (Edit in the Lights column). Max units/day = lights kW × hours × (1 + buffer).</span>
+          @if (bufferError(); as b) { <p class="form-error" role="alert">{{ b }}</p> }
+        </div>
         <p class="hint">Site operation hours now: {{ currentHours() }}
           @if (p.operation_hours?.new; as n) { · after Set baseline: <b>{{ n.hours }} h@if (n.start) { ({{ n.start }}–{{ n.end }})}</b> }
         </p>
@@ -80,6 +87,7 @@
                 <th scope="col" class="num">Average</th>
                 <th scope="col" class="num">Baseline (kWh/day)</th>
                 <th scope="col" class="num">Hourly (kWh/h)</th>
+                <th scope="col">Lights · max kWh/day</th>
                 <th scope="col">Notes</th>
               </tr>
             </thead>
@@ -104,17 +112,62 @@
                   <td data-label="Hourly" class="num">
                     @if (hourly(a); as h) { {{ h | number:'1.2-3' }} <span class="muted">÷ {{ a.hours }} h</span> } @else { - }
                   </td>
+                  <td data-label="Lights">
+                    @if (lightGroups(a).length) {
+                      <div>{{ lightsText(a) }}</div>
+                      <div class="muted">max {{ maxUnits(a) === null ? '-' : (maxUnits(a) | number:'1.2-2') }} kWh/day</div>
+                    } @else { <span class="muted">Not entered</span> }
+                    @if (lightsEdited(a)) { <div class="note">changed by you</div> }
+                    @if (editingLights() !== a.leg_id) {
+                      <button type="button" class="link-btn" (click)="editLights(a)"
+                              [attr.aria-label]="'Edit lights of ' + a.aisle_name">Edit</button>
+                    }
+                  </td>
                   <td data-label="Notes">
                     @for (w of a.warnings; track w) { <div class="warning"><i class="fa fa-exclamation-triangle" aria-hidden="true"></i> {{ w }}</div> }
+                    @if (aboveMax(a) && !hasServerMaxWarning(a)) {
+                      <div class="warning"><i class="fa fa-exclamation-triangle" aria-hidden="true"></i> baseline is above the max the lights allow</div>
+                    }
                     @if (isOverridden(a)) { <div class="note">changed by you</div> }
                   </td>
                 </tr>
+                @if (editingLights() === a.leg_id) {
+                  <tr class="lights-editor-row">
+                    <td [attr.colspan]="days().length + 6">
+                      <div class="lights-editor" role="group" [attr.aria-label]="'Lights of ' + a.aisle_name">
+                        @for (g of lightEdit(); track $index; let i = $index) {
+                          <div class="light-group">
+                            <input type="number" min="1" step="1" class="value-input" aria-label="Number of lights"
+                                   [value]="g.count" (input)="setLightGroup(i, 'count', $any($event.target).value)">
+                            <span>×</span>
+                            <input type="number" min="1" max="5000" step="1" class="value-input" aria-label="Watt of one light"
+                                   list="bs-watts" [value]="g.watt" (input)="setLightGroup(i, 'watt', $any($event.target).value)">
+                            <span>W</span>
+                            <input type="text" maxlength="50" placeholder="Label (e.g. Highbay)" aria-label="Label"
+                                   [value]="g.label" (input)="setLightGroup(i, 'label', $any($event.target).value)">
+                            <button type="button" class="icon-btn" (click)="removeLightGroup(i)" aria-label="Remove this light group"
+                                    title="Remove"><i class="fa fa-trash" aria-hidden="true"></i></button>
+                          </div>
+                        }
+                        <datalist id="bs-watts">@for (w of commonWatts; track w) { <option [value]="w"></option> }</datalist>
+                        <div class="light-actions">
+                          <button type="button" class="link-btn" (click)="addLightGroup()">+ Add a light group</button>
+                          <span class="muted">{{ lightEditKw() | number:'1.0-3' }} kW × {{ a.hours }} h</span>
+                          @if (lightEditError(); as le) { <span class="form-error" role="alert">{{ le }}</span> }
+                          <button type="button" class="link-btn" (click)="cancelLights()">Cancel</button>
+                          <button type="button" class="primary-btn" [disabled]="!!lightEditError()" (click)="doneLights()">Done</button>
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                }
               }
             </tbody>
             <tfoot>
               <tr>
                 <th scope="row" [attr.colspan]="days().length + 2">Site total</th>
                 <td class="num"><b>{{ siteTotal() | number:'1.2-2' }}</b> kWh/day</td>
+                <td></td>
                 <td></td>
                 <td></td>
               </tr>
@@ -141,6 +194,7 @@
               Set baseline from {{ effectiveFrom() || p.effective_from }} for {{ p.aisles.length }} aisles of {{ p.site_name }}?
               Daily and hourly baseline and saving from that day to today are recalculated; aisles set active; site set live.
               @if (p.operation_hours?.new; as n) { Site operation hours set to {{ n.hours }} h. }
+              @if (lightsChanged()) { Lights saved for {{ lightsChanged() }} aisle(s). }
             </span>
             <button type="button" class="primary-btn" [disabled]="busy()" (click)="apply()">
               @if (busy()) { Setting… } @else { Yes, set baseline }

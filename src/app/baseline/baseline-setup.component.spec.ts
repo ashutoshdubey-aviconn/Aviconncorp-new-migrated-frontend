@@ -175,4 +175,52 @@ describe('BaselineSetupComponent', () => {
     expect(el.textContent).toContain('data on site 195 (Yusen Vizag)');
     expect(el.textContent).toContain('baselines are saved there');
   });
+
+  it('asks the lights per aisle and sends them with Set baseline (2026-12-02)', () => {
+    const body = structuredClone(PREVIEW);
+    body.plan.aisles[1].hours = 24;
+    body.plan.aisles[1].lights = { groups: [], changed: false, lights: 0, connected_kw: 0,
+                                   expected_daily_kwh: null, max_daily_kwh: null, max_hourly_kwh: null };
+    body.plan.light_buffer_percent = { current: 20, new: null };
+    calculate(body);
+    expect(cmp.bufferPct()).toBe('20');
+    expect(el.textContent).toContain('Not entered');
+
+    cmp.editLights(cmp.plan()!.aisles[1]);
+    fixture.detectChanges();
+    expect(cmp.canApply()).toBeFalse();            // finish the editor first
+    cmp.setLightGroup(0, 'count', '10');
+    cmp.setLightGroup(0, 'watt', '100');
+    cmp.setLightGroup(0, 'label', 'Highbay ');
+    expect(cmp.lightEditKw()).toBeCloseTo(1, 3);
+    cmp.doneLights();
+    cmp.bufferPct.set('30');
+    fixture.detectChanges();
+    // 1 kW x 24 h x 1.3 = 31.2 kWh/day; the EL baseline 45.18 is above it.
+    expect(cmp.maxUnits(cmp.plan()!.aisles[1])).toBeCloseTo(31.2, 3);
+    expect(el.textContent).toContain('10 × 100 W Highbay');
+    expect(el.textContent).toContain('baseline is above the max the lights allow');
+
+    click('Set baseline…');
+    expect(el.textContent).toContain('Lights saved for 1 aisle(s).');
+    click('Yes, set baseline');
+    const req = http.expectOne(url);
+    expect(req.request.body.lights).toEqual({ '1273': [{ label: 'Highbay', watt: 100, count: 10 }] });
+    expect(req.request.body.light_buffer_percent).toBe(30);
+    req.flush({ ...body, applied: true, result: { baselines: {}, backfill: { daily: 0, hourly: 0 }, site: {} } });
+    expect(cmp.lightDrafts()).toEqual({});
+  });
+
+  it('checks the light groups and the buffer before sending', () => {
+    calculate();
+    cmp.editLights(cmp.plan()!.aisles[0]);
+    cmp.setLightGroup(0, 'watt', '0');
+    expect(cmp.lightEditError()).toContain('watt');
+    cmp.doneLights();
+    expect(cmp.editingLights()).toBe('1268');        // not accepted
+    cmp.cancelLights();
+    cmp.bufferPct.set('12.5');
+    expect(cmp.bufferError()).toContain('whole number');
+    expect(cmp.canApply()).toBeFalse();
+  });
 });

@@ -20,7 +20,27 @@ export interface BaselineAisle {
   /** Physical site holding this aisle's readings and baselines (differs on merged sites). */
   data_site_id?: number;
   data_site_name?: string;
+  /** Lights of the aisle (sent with the request, else saved) and the units they allow (2026-12-02). */
+  lights?: BaselineLights;
   warnings: string[];
+}
+
+/** One group of identical lights, e.g. 40 x 20 W. */
+export interface BaselineLightGroup {
+  label: string;
+  watt: number;
+  count: number;
+}
+
+export interface BaselineLights {
+  groups: BaselineLightGroup[];
+  /** true: sent with this request (saved on Set baseline). */
+  changed: boolean;
+  lights: number;
+  connected_kw: number;
+  expected_daily_kwh: number | null;
+  max_daily_kwh: number | null;
+  max_hourly_kwh: number | null;
 }
 
 /** Site NL operation hours; start / end are HH:MM (null = not set). */
@@ -42,6 +62,8 @@ export interface BaselinePlan {
   operation_hours?: { current: OperationHours; new: OperationHours | null; site_ids?: number[] };
   /** Information shown before Set baseline (merged-site data, hours that also change other aisles). */
   notes?: string[];
+  /** Buffer % for other loads on top of the lights: the site's now, and the one sent (null = keep). */
+  light_buffer_percent?: { current: number; new: number | null };
   /** Block apply until resolved (override a value or change the start date). */
   errors: string[];
 }
@@ -67,6 +89,10 @@ export interface BaselineSetupRequest {
   site_manager?: { name?: string; contact?: string; email?: string };
   /** Optional: set the site's NL operation hours (1-24; start and end together, span = hours). */
   operation_hours?: { hours: number; start?: string; end?: string };
+  /** Optional: light groups per leg ([] removes an aisle's lights); aisles not sent keep theirs. */
+  lights?: Record<string, BaselineLightGroup[]>;
+  /** Optional: buffer % for other loads on top of the lights (0-500). */
+  light_buffer_percent?: number;
   apply: boolean;
 }
 

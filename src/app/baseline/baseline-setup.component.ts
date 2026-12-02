@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { BaselineAisle, BaselinePlan, BaselineSetupRequest, BaselineSetupService } from './baseline-setup.service';
+import { BaselineAisle, BaselineLightGroup, BaselinePlan, BaselineSetupRequest, BaselineSetupService } from './baseline-setup.service';
 
 type LoadState = 'idle' | 'loading' | 'ready' | 'error';
 const MAX_SAMPLE_DAYS = 31;
@@ -58,6 +58,14 @@ export class BaselineSetupComponent {
   readonly confirm = signal(false);
   readonly busy = signal(false);
   readonly message = signal<string | null>(null);
+  /** Lights edited here, per leg (sent with Set baseline); aisles not edited keep their saved lights. */
+  readonly lightDrafts = signal<Record<string, BaselineLightGroup[]>>({});
+  /** Aisle whose lights editor is open, and its working copy. */
+  readonly editingLights = signal<string | null>(null);
+  readonly lightEdit = signal<BaselineLightGroup[]>([]);
+  /** Buffer % for other loads on top of the lights (shown from the site; sent only when changed). */
+  readonly bufferPct = signal('');
+  readonly commonWatts = [18, 20, 24, 36, 40, 60, 100, 150, 200];
 
   readonly days = computed(() => {
     const keys = new Set<string>();
@@ -102,8 +110,17 @@ export class BaselineSetupComponent {
     const e = this.managerEmail().trim();
     return e && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) ? 'Enter a valid e-mail or leave it empty.' : null;
   });
+  readonly bufferError = computed(() => {
+    const raw = this.bufferPct().trim();
+    if (raw === '') return null;
+    const n = Number(raw);
+    return Number.isInteger(n) && n >= 0 && n <= 500 ? null : 'Buffer must be a whole number from 0 to 500 %.';
+  });
+  /** Aisles whose lights are changed here (count for the confirmation). */
+  readonly lightsChanged = computed(() => Object.keys(this.lightDrafts()).length);
   readonly canApply = computed(() => !!this.plan() && !this.blockingErrors().length && !this.invalidCells().length
-    && !this.emailError() && !this.busy() && this.state() === 'ready');
+    && !this.emailError() && !this.bufferError() && this.editingLights() === null && !this.busy()
+    && this.state() === 'ready');
 
   setSampleFrom(v: string) { this.sampleFrom.set(v); this.invalidate(); }
   setSampleTo(v: string) { this.sampleTo.set(v); this.invalidate(); }
@@ -136,6 +153,9 @@ export class BaselineSetupComponent {
         for (const a of res.plan.aisles) vals[a.leg_id] = a.baseline === null ? '' : String(a.baseline);
         this.values.set(vals);
         if (!this.effectiveFrom()) this.effectiveFrom.set(res.plan.effective_from.replace(/\//g, '-'));
+        if (!this.bufferPct() && res.plan.light_buffer_percent) {
+          this.bufferPct.set(String(res.plan.light_buffer_percent.current));
+        }
         // Show the site's current hours in the empty fields (sending them again changes nothing).
         const current = res.plan.operation_hours?.current;
         if (current?.hours && !this.opHours()) {
@@ -165,6 +185,7 @@ export class BaselineSetupComponent {
         this.message.set(`Baseline set from ${res.plan.effective_from}: ${count} aisles, `
           + `${backfill?.daily ?? 0} daily and ${backfill?.hourly ?? 0} hourly readings updated.`);
         this.plan.set(res.plan);
+        this.lightDrafts.set({});
         this.applied.emit();
       },
       error: err => {
@@ -179,6 +200,90 @@ export class BaselineSetupComponent {
   hourly(a: BaselineAisle): number | null {
     const v = this.parsed(a.leg_id);
     return v === null || !a.hours ? null : v / a.hours;
+  }
+
+  /** Light groups of an aisle as they will be saved: edited here, else the saved ones. */
+  lightGroups(a: BaselineAisle): BaselineLightGroup[] {
+    return this.lightDrafts()[a.leg_id] ?? a.lights?.groups ?? [];
+  }
+
+  lightsText(a: BaselineAisle): string {
+    return this.lightGroups(a).map(g => `${g.count} × ${g.watt} W${g.label ? ' ' + g.label : ''}`).join(', ');
+  }
+
+  /** Max units per day the lights allow: kW x hours x (1 + buffer %); null without lights. */
+  maxUnits(a: BaselineAisle): number | null {
+    const groups = this.lightGroups(a);
+    if (!groups.length || !a.hours) return null;
+    const kw = groups.reduce((sum, g) => sum + g.watt * g.count, 0) / 1000;
+    return kw * a.hours * (1 + this.buffer() / 100);
+  }
+
+  /** The baseline in the cell is above what the lights allow. */
+  aboveMax(a: BaselineAisle): boolean {
+    const max = this.maxUnits(a);
+    const v = this.parsed(a.leg_id);
+    return max !== null && v !== null && v > max;
+  }
+
+  /** The server already warned about this (avoid the same warning twice). */
+  hasServerMaxWarning(a: BaselineAisle): boolean {
+    return a.warnings.some(w => w.includes('above the max the lights allow'));
+  }
+
+  lightsEdited(a: BaselineAisle): boolean {
+    return a.leg_id in this.lightDrafts();
+  }
+
+  editLights(a: BaselineAisle): void {
+    const groups = this.lightGroups(a);
+    this.lightEdit.set(groups.length ? groups.map(g => ({ ...g })) : [{ label: '', watt: 20, count: 1 }]);
+    this.editingLights.set(a.leg_id);
+    this.confirm.set(false);
+  }
+
+  addLightGroup(): void {
+    this.lightEdit.update(groups => [...groups, { label: '', watt: 20, count: 1 }]);
+  }
+
+  removeLightGroup(index: number): void {
+    this.lightEdit.update(groups => groups.filter((_, i) => i !== index));
+  }
+
+  setLightGroup(index: number, field: keyof BaselineLightGroup, value: string): void {
+    this.lightEdit.update(groups => groups.map((g, i) =>
+      i !== index ? g : { ...g, [field]: field === 'label' ? value : Number(value) }));
+  }
+
+  /** Problem in the open editor (whole numbers: watt 1-5000, count 1-100000), or null. */
+  readonly lightEditError = computed(() => {
+    for (const [i, g] of this.lightEdit().entries()) {
+      if (!Number.isInteger(g.watt) || g.watt < 1 || g.watt > 5000) return `Group ${i + 1}: watt must be a whole number from 1 to 5000.`;
+      if (!Number.isInteger(g.count) || g.count < 1 || g.count > 100000) return `Group ${i + 1}: count must be a whole number from 1 to 100000.`;
+    }
+    return null;
+  });
+
+  lightEditKw(): number {
+    return this.lightEdit().reduce((sum, g) => sum + (g.watt || 0) * (g.count || 0), 0) / 1000;
+  }
+
+  doneLights(): void {
+    const leg = this.editingLights();
+    if (leg === null || this.lightEditError()) return;
+    this.lightDrafts.set({ ...this.lightDrafts(), [leg]: this.lightEdit().map(g => ({ ...g, label: g.label.trim() })) });
+    this.editingLights.set(null);
+  }
+
+  cancelLights(): void {
+    this.editingLights.set(null);
+  }
+
+  private buffer(): number {
+    const raw = this.bufferPct().trim();
+    const n = Number(raw);
+    if (raw !== '' && Number.isFinite(n)) return n;
+    return this.plan()?.light_buffer_percent?.current ?? 20;
   }
 
   isOverridden(a: BaselineAisle): boolean {
@@ -208,6 +313,12 @@ export class BaselineSetupComponent {
       const hours: { hours: number; start?: string; end?: string } = { hours: Number(this.opHours()) };
       if (this.opStart() && this.opEnd()) { hours.start = this.opStart(); hours.end = this.opEnd(); }
       body.operation_hours = hours;
+    }
+    const lights = this.lightDrafts();
+    if (Object.keys(lights).length) body.lights = lights;
+    const current = this.plan()?.light_buffer_percent?.current;
+    if (this.bufferPct().trim() !== '' && !this.bufferError() && Number(this.bufferPct()) !== current) {
+      body.light_buffer_percent = Number(this.bufferPct());
     }
     if (apply) {
       const overrides = this.overrides();

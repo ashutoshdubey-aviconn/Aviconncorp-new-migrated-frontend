@@ -37,3 +37,12 @@
 .hours-input { width: 64px; text-align: right; }
 .notes { list-style: none; margin: 0 12px 8px; padding: 8px 12px; border-left: 4px solid var(--alarm-accent);
   background: var(--alarm-surface); text-align: left; font-size: 13px; }
+
+/* Lights per aisle in the automatic baseline (2026-12-02). */
+.lights-buffer { padding-top: 8px; }
+.lights-editor-row td { background: #2c2c2c; }
+.lights-editor { display: flex; flex-direction: column; gap: 8px; padding: 6px 0; text-align: left; }
+.light-group, .light-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.light-group input[type="text"] {
+  background: #2c2c2c; border: 1px solid #555; color: #f1f1f1; border-radius: 4px; padding: 3px 6px; width: 200px;
+}
