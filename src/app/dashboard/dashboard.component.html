@@ -17,13 +17,6 @@
       }
 
     </mat-nav-list>
-    <!-- Hide the side menu (desktop; 2026-12-02). The ☰ button in the top bar shows it again. -->
-    @if (!(isHandset$ | async)) {
-      <button type="button" class="shell-collapse" (click)="toggleSidenav()" title="Hide side menu"
-              aria-label="Hide side menu">
-        <i class="fa fa-angle-double-left" aria-hidden="true"></i> Hide menu
-      </button>
-    }
   </mat-sidenav>
 
   <mat-sidenav-content>
@@ -33,9 +26,12 @@
           >
           <mat-icon aria-label="side nav toggle icon">menu</mat-icon>
         </button>
-      } @else if (!sidenavOpen()) {
+      } @else {
+        <!-- ☰ opens / closes the side menu on desktop (2026-12-02). -->
         <button type="button" class="shell-expand" mat-icon-button (click)="toggleSidenav()"
-                title="Show side menu" aria-label="Show side menu">
+                [title]="sidenavOpen() ? 'Hide side menu' : 'Show side menu'"
+                [attr.aria-label]="sidenavOpen() ? 'Hide side menu' : 'Show side menu'"
+                [attr.aria-expanded]="sidenavOpen()">
           <mat-icon>menu</mat-icon>
         </button>
       }

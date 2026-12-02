@@ -194,13 +194,5 @@ mat-sidenav-content { padding-bottom: 48px; }
   .shell-user-name { max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 
-/* Hide / show the side menu on desktop (2026-12-02). */
-.shell-collapse {
-  display: flex; align-items: center; gap: 8px;
-  margin: 8px 12px 0; padding: 6px 10px;
-  background: transparent; border: 1px solid #3a3a3a; border-radius: 6px;
-  color: #bdbdbd; font-size: 13px; cursor: pointer;
-}
-.shell-collapse:hover, .shell-collapse:focus-visible { color: #fff; border-color: #ff7a01; outline: none; }
-.shell-collapse .fa { color: #ff7a01; font-size: 16px; }
+/* ☰ in the top bar opens / closes the side menu on desktop (2026-12-02). */
 .shell-expand { color: #ff7a01; }
