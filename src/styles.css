@@ -64,7 +64,8 @@ body{
   grid-template-areas: "bc ." "site actions";
   align-items: center;
   column-gap: 16px;
-  row-gap: 8px;
+  /* Room between the top bar (user menu) and the site name / buttons row (2026-12-02; was 8). */
+  row-gap: 28px;
   background: linear-gradient(#222222, #222222) 0 64px / 100% calc(100% - 64px) no-repeat !important;
   pointer-events: none;
 }
@@ -75,6 +76,10 @@ body{
 #breadcrumb.page-header .header-actions { grid-area: actions; }
 #breadcrumb.page-header .header-site {
   grid-area: site;
+  /* One line only: the top bar's bottom line; the site row had its own border-top too (2026-12-02). */
+  border-top: 0 !important;
+  margin-top: 0 !important;
+  padding: 0 !important;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -83,10 +88,11 @@ body{
 }
 /* Phone layout (side menu hidden, menu button in the top bar): start right of that button. */
 .mat-toolbar.shell-bar-handset ~ * #breadcrumb:not(.page-header) { left: 56px !important; }
-.mat-toolbar.shell-bar-handset ~ * #breadcrumb.page-header { padding-left: 66px !important; }
+.mat-toolbar.shell-bar-handset ~ * #breadcrumb.page-header #bc2 { margin-left: 41px; }
 /* Desktop with the side menu open: the breadcrumb starts right of the ☰ button too (2026-12-02). */
 .mat-toolbar.mat-primary:not(.shell-bar-handset) ~ * #breadcrumb:not(.page-header) { left: 248px !important; }
-.mat-toolbar.mat-primary:not(.shell-bar-handset) ~ * #breadcrumb.page-header { padding-left: 73px !important; }
+/* Only the breadcrumb moves right of ☰; the site name row keeps its place (2026-12-02). */
+.mat-toolbar.mat-primary:not(.shell-bar-handset) ~ * #breadcrumb.page-header #bc2 { margin-left: 48px; }
 /* Side menu hidden on desktop (2026-12-02): the Site / Baseline header uses the full width too. */
 .mat-toolbar.shell-bar-handset ~ * #breadcrumb.page-header { width: 100% !important; }
 /* Flat breadcrumb that belongs to the top bar (2026-12-02): text links with › separators instead of
