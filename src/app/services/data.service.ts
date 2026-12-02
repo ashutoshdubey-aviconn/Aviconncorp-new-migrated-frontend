@@ -32,7 +32,7 @@ export class DataService {
    * localStorage (site, customer, flags); Back / Forward restores both.
    * Login keys are never copied or changed.
    */
-  private static readonly KEEP_KEYS = new Set(['token', 'account', 'epoch_time', 'USE_MOCK_API']);
+  private static readonly KEEP_KEYS = new Set(['token', 'account', 'epoch_time', 'USE_MOCK_API', 'sidenavOpen']);
   private static readonly STATE_KEY = 'avcPage';
 
   private pageKeys(): Record<string, string> {

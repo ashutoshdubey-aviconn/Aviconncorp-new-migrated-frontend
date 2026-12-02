@@ -1,6 +1,6 @@
 import { GlobalService } from './../services/global.service';
 import { DataService } from './../services/data.service';
-import { Component, OnInit, Input, Inject } from '@angular/core';
+import { Component, OnInit, Input, Inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { SHARED_MAT_MODULES } from '../shared/material-imports';
 import { CustomerDashboardComponent } from '../customer-dashboard/customer-dashboard.component';
@@ -289,6 +289,16 @@ export class DashboardComponent implements OnInit {
     localStorage.setItem("baseline", 'true');
   }
 
+  /** Side menu shown (desktop). Hidden / shown with the buttons in the side menu and the top bar;
+   *  remembered in this browser (2026-12-02). */
+  readonly sidenavOpen = signal(readSidenavOpen());
+
+  toggleSidenav(): void {
+    const open = !this.sidenavOpen();
+    this.sidenavOpen.set(open);
+    try { localStorage.setItem(SIDENAV_KEY, open ? 'true' : 'false'); } catch { /* private mode: not remembered */ }
+  }
+
   /* Top bar clock and the Change Password dialog (2026-11-27). */
   currentYear = new Date().getFullYear();
   showPasswordDialog = false;
@@ -385,4 +395,11 @@ export class DashboardComponent implements OnInit {
       );
   }
 
+}
+
+/** localStorage key of the side menu state; kept out of the page history (DataService.KEEP_KEYS). */
+export const SIDENAV_KEY = 'sidenavOpen';
+
+function readSidenavOpen(): boolean {
+  try { return localStorage.getItem(SIDENAV_KEY) !== 'false'; } catch { return true; }
 }

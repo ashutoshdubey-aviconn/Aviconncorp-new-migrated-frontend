@@ -1,7 +1,7 @@
 <mat-sidenav-container class="sidenav-container">
   <mat-sidenav #drawer class="sidenav" fixedInViewport="true"
     [attr.role]="(isHandset$ | async) ? 'dialog' : 'navigation'" [mode]="(isHandset$ | async) ? 'over' : 'side'"
-    [opened]="!(isHandset$ | async)">
+    [opened]="!(isHandset$ | async) && sidenavOpen()">
     <mat-toolbar>
       <div class="logo_dash">
         <img src="assets/image/1.png" width="80"> <br>
@@ -17,14 +17,26 @@
       }
 
     </mat-nav-list>
+    <!-- Hide the side menu (desktop; 2026-12-02). The ☰ button in the top bar shows it again. -->
+    @if (!(isHandset$ | async)) {
+      <button type="button" class="shell-collapse" (click)="toggleSidenav()" title="Hide side menu"
+              aria-label="Hide side menu">
+        <i class="fa fa-angle-double-left" aria-hidden="true"></i> Hide menu
+      </button>
+    }
   </mat-sidenav>
 
   <mat-sidenav-content>
-    <mat-toolbar color="primary" [class.shell-bar-handset]="isHandset$ | async">
+    <mat-toolbar color="primary" [class.shell-bar-handset]="(isHandset$ | async) || !sidenavOpen()">
       @if (isHandset$ | async) {
         <button type="button" aria-label="Toggle Sidenav" mat-icon-button (click)="drawer.toggle()"
           >
           <mat-icon aria-label="side nav toggle icon">menu</mat-icon>
+        </button>
+      } @else if (!sidenavOpen()) {
+        <button type="button" class="shell-expand" mat-icon-button (click)="toggleSidenav()"
+                title="Show side menu" aria-label="Show side menu">
+          <mat-icon>menu</mat-icon>
         </button>
       }
       <!-- User menu on the right (2026-11-27). The old user icon was a Font Awesome 5 class
