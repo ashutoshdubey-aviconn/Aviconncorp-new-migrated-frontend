@@ -87,12 +87,12 @@ body{
   text-align: left;
 }
 /* Phone layout (side menu hidden, menu button in the top bar): start right of that button. */
-.mat-toolbar.shell-bar-handset ~ * #breadcrumb:not(.page-header) { left: 56px !important; }
-.mat-toolbar.shell-bar-handset ~ * #breadcrumb.page-header #bc2 { margin-left: 41px; }
+.mat-toolbar.shell-bar-handset ~ * #breadcrumb:not(.page-header) { left: 66px !important; }
+.mat-toolbar.shell-bar-handset ~ * #breadcrumb.page-header #bc2 { margin-left: 66px; }
 /* Desktop with the side menu open: the breadcrumb starts right of the ☰ button too (2026-12-02). */
-.mat-toolbar.mat-primary:not(.shell-bar-handset) ~ * #breadcrumb:not(.page-header) { left: 248px !important; }
+.mat-toolbar.mat-primary:not(.shell-bar-handset) ~ * #breadcrumb:not(.page-header) { left: 258px !important; }
 /* Only the breadcrumb moves right of ☰; the site name row keeps its place (2026-12-02). */
-.mat-toolbar.mat-primary:not(.shell-bar-handset) ~ * #breadcrumb.page-header #bc2 { margin-left: 48px; }
+.mat-toolbar.mat-primary:not(.shell-bar-handset) ~ * #breadcrumb.page-header #bc2 { margin-left: 67px; }
 /* Side menu hidden on desktop (2026-12-02): the Site / Baseline header uses the full width too. */
 .mat-toolbar.shell-bar-handset ~ * #breadcrumb.page-header { width: 100% !important; }
 /* Flat breadcrumb that belongs to the top bar (2026-12-02): text links with › separators instead of
