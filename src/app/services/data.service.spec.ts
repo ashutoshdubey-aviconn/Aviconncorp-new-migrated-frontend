@@ -26,6 +26,19 @@ describe('DataService', () => {
     expect(service).toBeTruthy();
   });
 
+  it('opens a new page at its top, but not when the same page is set again', fakeAsync(() => {
+    const scroll = spyOn(window, 'scrollTo');
+    service.changeMessage('customer');
+    tick();
+    expect(scroll).toHaveBeenCalledTimes(1);
+    service.changeMessage('customer');
+    tick();
+    expect(scroll).toHaveBeenCalledTimes(1);
+    service.changeMessage('energy_saving');
+    tick();
+    expect(scroll).toHaveBeenCalledTimes(2);
+  }));
+
   it('records each dashboard page in the browser history with its page keys', fakeAsync(() => {
     const before = history.length;
     service.changeMessage('customer');

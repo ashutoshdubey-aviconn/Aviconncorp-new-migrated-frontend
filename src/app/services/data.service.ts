@@ -77,6 +77,13 @@ export class DataService {
       localStorage.setItem(key, value);
     }
     this.zone.run(() => this.messageSource.next(entry.page));
+    this.scrollToTop();
+  }
+
+  private scrollToTop(): void {
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+    }
   }
   
   showLoader(isModal: boolean = false) {
@@ -115,7 +122,13 @@ export class DataService {
   
   changeMessage(message: string){
     console.log("New message source received :"+message);
+    const pageChanged = this.messageSource.value !== message;
     this.messageSource.next(message);
+    // A new page starts at its top; before (2026-12-02) it kept the previous page's scroll
+    // position, so Customer / Site / Baseline opened half-way down.
+    if (pageChanged) {
+      this.scrollToTop();
+    }
     // Next tick: callers set their localStorage keys (siteId, baseline, ...) right after
     // changeMessage(), and the new page sets more in ngOnInit; the entry must hold them.
     setTimeout(() => this.recordPage(message));

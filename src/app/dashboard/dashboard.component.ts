@@ -26,7 +26,7 @@ import { MatDialogModule } from '@angular/material/dialog';
 import { Observable, from } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { Router } from '@angular/router';
-import { TokenService } from '../services/token.service';
+import { Title } from '@angular/platform-browser';
 import { changePassword } from '../models/changepassword';
 import { Forgotpassword } from './../models/forgotpassword';
 import { UserService } from '../services/user.service';
@@ -118,7 +118,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   userService: any;
 
   constructor(private data: DataService, private breakpointObserver: BreakpointObserver,
-    private router: Router, private tokenService: TokenService, private global: GlobalService,
+    private router: Router, private pageTitle: Title, private global: GlobalService,
     private user_service: UserService, public dialog: MatDialog) { }
 
   ngOnInit() {
@@ -250,7 +250,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
     if (localStorage.getItem('token') && localStorage.getItem('account')) {
       this.global.me = JSON.parse(localStorage.getItem('account'));
-      this.getToken();
+      // The old getToken() called /api/tokens/, which does not exist (404 on every load) and
+      // only logged the answer; removed 2026-12-02.
+      this.pageTitle.setTitle('Aviconn SEM Dashboard');
     }
 
     else {
@@ -279,19 +281,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
   dgFuelGraph() {
     this.data.changeMessage("loadData");
   }
-  getToken() {
-    this.tokenService.getToken().subscribe
-      (
-        response => {
-          this.infoToken = response;
-          console.log('My-token', response);
-        },
-
-        error => {
-          console.log('error', error);
-        }
-      );
-  }
 
   baseline() {
     console.log("baseline html hit")
@@ -314,7 +303,15 @@ export class DashboardComponent implements OnInit, OnDestroy {
   openPasswordDialog() {
     this.changePasswordModel.oldpassword = '';
     this.changePasswordModel.newpassword = '';
+    this.confirmPassword = '';
     this.showPasswordDialog = true;
+  }
+
+  /** Repeat of the new password: Submit only when both match (a typo would lock the user out). */
+  confirmPassword = '';
+
+  get passwordsMatch(): boolean {
+    return !!this.changePasswordModel.newpassword && this.changePasswordModel.newpassword === this.confirmPassword;
   }
 
   closePasswordDialog() {
@@ -366,7 +363,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   onChangepwd() {
-    console.log("New Password :", this.changePasswordModel.newpassword);
+    if (!this.passwordsMatch) {
+      this.data.warn('New password and confirmation do not match');
+      return;
+    }
     this.chngpwd = {
       'token': this.token,
       'old_password': btoa(this.changePasswordModel.oldpassword),

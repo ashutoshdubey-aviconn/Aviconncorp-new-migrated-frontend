@@ -817,7 +817,9 @@ export class WarehouseComponent implements OnInit {
             colorCount: '4',
             colors: ['#90ED7D', '#ff7a01', '#7cb5ec', '#058DC7'],
             chart: {
-              type: "spline",
+              // Straight lines: a spline swings above the top of the chart (and below 0) when a
+              // month drops to 0 (2026-12-02).
+              type: "line",
               backgroundColor: "#222222",
 
               overflow: 'scroll'
@@ -939,7 +941,9 @@ export class WarehouseComponent implements OnInit {
             colorCount: '4',
             colors: ['#90ED7D', '#ff7a01', '#7cb5ec', '#058DC7'],
             chart: {
-              type: "spline",
+              // Straight lines: a spline swings above the top of the chart (and below 0) when a
+              // month drops to 0 (2026-12-02).
+              type: "line",
               backgroundColor: "#222222",
 
               overflow: 'scroll'

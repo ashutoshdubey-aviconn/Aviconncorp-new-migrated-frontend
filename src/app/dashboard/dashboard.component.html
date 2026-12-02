@@ -155,9 +155,16 @@
                 <label>New Password</label>
                 <input type="password" class="form-control" name="newPass" [(ngModel)]="changePasswordModel.newpassword">
               </div>
+              <div class="form-group">
+                <label>Confirm New Password</label>
+                <input type="password" class="form-control" name="confirmPass" [(ngModel)]="confirmPassword">
+                @if (confirmPassword && !passwordsMatch) {
+                  <small class="text-danger">Does not match the new password</small>
+                }
+              </div>
               <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" (click)="closePasswordDialog()">Close</button>
-                <button [disabled]="!addMountForm.form.valid" type="submit" class="btn btn-warning" style="background-color: #ff7a01; color:white;">Submit</button>
+                <button [disabled]="!addMountForm.form.valid || !passwordsMatch || !changePasswordModel.oldpassword" type="submit" class="btn btn-warning" style="background-color: #ff7a01; color:white;">Submit</button>
               </div>
             </form>
           </div>

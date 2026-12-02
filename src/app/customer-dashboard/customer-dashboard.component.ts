@@ -184,6 +184,9 @@ export class CustomerDashboardComponent {
 
             overflow: 'scroll'
           },
+          // The card heading already says "Alarm Distribution"; without this Highcharts
+          // showed its default "Chart title" (2026-12-02).
+          title: { text: null },
 
           credits: {
             enabled: false
@@ -199,7 +202,7 @@ export class CustomerDashboardComponent {
           yAxis: {
             title: {
               style: { color: 'white', },
-              text: "Value"
+              text: "Count"
             },
             labels: {
               style: {

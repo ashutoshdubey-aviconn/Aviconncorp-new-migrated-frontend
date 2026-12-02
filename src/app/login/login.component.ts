@@ -6,6 +6,7 @@ import { DataService } from './../services/data.service';
 
 import { GlobalService } from './../services/global.service';
 import { Component, OnInit, ViewEncapsulation } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -53,6 +54,7 @@ export class LoginComponent implements OnInit {
 
   constructor(private fb: UntypedFormBuilder, private router: Router, private userService: UserService, public dialog: MatDialog,
     private global: GlobalService, private data: DataService, private dashData: DashboardDataService,
+    private pageTitle: Title,
   ) {
     this.userLogin = this.fb.group({
       username: ['', Validators.required],
@@ -61,6 +63,7 @@ export class LoginComponent implements OnInit {
   }
 
   ngOnInit() {
+    this.pageTitle.setTitle('Login to Aviconn SEM Dashboard');
     this.loading = false;
     if (localStorage.getItem('token') && localStorage.getItem('account')) {
       this.global.me = JSON.parse(localStorage.getItem('account'));
