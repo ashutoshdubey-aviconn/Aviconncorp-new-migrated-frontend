@@ -48,3 +48,7 @@
 }
 /* Lights & Max Units panel inside the Automatic baseline (demo, 2026-12-02). */
 .embedded-lights { padding: 0 12px 12px; }
+/* Aisles left out of this baseline, site settings (2026-12-02). */
+th.include, td.include { width: 32px; text-align: center; }
+tr.left-out td:not(.include) { opacity: 0.45; }
+.check { display: inline-flex; align-items: center; gap: 6px; }

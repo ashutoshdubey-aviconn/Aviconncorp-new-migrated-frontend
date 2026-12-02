@@ -38,6 +38,12 @@ const LIGHTS: AisleLights = {
   totals: { lights: 10, connected_kw: 0.4, expected_daily_kwh: 9.6, max_daily_kwh: 11.52 },
 };
 
+const LIMITS = {
+  status: 200, site_id: 198, site_name: 'Yusen',
+  settings: { limits_sample_days: 7, high_consumption_avg_percent: 150, light_buffer_percent: 20, light_buffer_manual: false },
+  aisles: [],
+};
+
 describe('BaselineSetupComponent', () => {
   let fixture: ComponentFixture<BaselineSetupComponent>;
   let http: HttpTestingController;
@@ -59,6 +65,8 @@ describe('BaselineSetupComponent', () => {
     fixture.detectChanges();
     // The embedded Lights & Max Units panel loads the site's lights at once (open by default).
     http.expectOne(r => r.url === environment.alarmApiUrl + 'aisleLights/' && r.method === 'GET').flush(LIGHTS);
+    // ... and the embedded Alarm limits panel.
+    http.expectOne(r => r.url === environment.alarmApiUrl + 'alarmLimits/' && r.method === 'GET').flush(LIMITS);
     fixture.detectChanges();
   });
 
@@ -96,7 +104,7 @@ describe('BaselineSetupComponent', () => {
     fixture.detectChanges();
     expect(el.textContent).toContain('196.76');  // site total follows the edit
     click('Set baseline…');
-    expect(el.textContent).toContain('Set baseline from 2026-11-01 for 2 aisles');
+    expect(el.textContent).toContain('Set baseline from 2026-11-01 for 2 of 2 aisles');
     http.expectNone(url);
     click('Yes, set baseline');
     const req = http.expectOne(url);
@@ -250,5 +258,42 @@ describe('BaselineSetupComponent', () => {
     expect(cmp.plan()!.light_buffer_percent!.current).toBe(25);
     click('Hide Lights');
     expect(el.querySelector('app-aisle-lights')).toBeNull();
+  });
+
+  it('baselines only the ticked aisles and sends visibility and live date (2026-12-02)', () => {
+    const body = structuredClone(PREVIEW);
+    body.plan.site_settings = { current: { is_live: false, is_visible: false, live_date: null },
+                                new: { is_visible: null, live_date: null } };
+    body.plan.errors = ['MTS-EL (1273): no usable sample day - give an override'];
+    body.plan.aisles[1].baseline = null;
+    body.plan.aisles[1].average = null;
+    calculate(body);
+    expect(cmp.canApply()).toBeFalse();                 // MTS-EL needs an override ...
+    cmp.toggleInclude(cmp.plan()!.aisles[1]);           // ... unless it is left out
+    cmp.setValue('1273', '50');                         // a value for a left-out aisle is not sent
+    cmp.visible.set(true);
+    cmp.liveDate.set('2026-11-02');
+    fixture.detectChanges();
+    expect(cmp.canApply()).toBeTrue();
+    expect(el.textContent).toContain('Site total (1 of 2 aisles)');
+    expect(el.textContent).toContain('left out');
+    click('Set baseline…');
+    expect(el.textContent).toContain('for 1 of 2 aisles');
+    click('Yes, set baseline');
+    const req = http.expectOne(url);
+    expect(req.request.body.legs).toEqual(['1268']);
+    expect(req.request.body.overrides).toBeUndefined();
+    expect(req.request.body.site_visible).toBeTrue();
+    expect(req.request.body.live_date).toBe('2026/11/02');
+    req.flush({ ...body, applied: true, result: { baselines: {}, backfill: { daily: 0, hourly: 0 }, site: {} } });
+  });
+
+  it('cannot set a baseline with every aisle left out', () => {
+    calculate();
+    cmp.includeAll(false);
+    expect(cmp.includedCount()).toBe(0);
+    expect(cmp.canApply()).toBeFalse();
+    cmp.includeAll(true);
+    expect(cmp.canApply()).toBeTrue();
   });
 });

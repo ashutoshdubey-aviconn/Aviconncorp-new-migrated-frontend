@@ -5,6 +5,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { BaselineAisle, BaselineLightGroup, BaselinePlan, BaselineSetupRequest, BaselineSetupService } from './baseline-setup.service';
 import { AisleLightsComponent } from '../alarm/aisle-lights.component';
+import { AlarmLimitsComponent } from '../alarm/alarm-limits.component';
 import { AisleLights } from '../alarm/alarm-api.service';
 
 type LoadState = 'idle' | 'loading' | 'ready' | 'error';
@@ -24,7 +25,7 @@ const MAX_SAMPLE_DAYS = 31;
   styleUrls: ['../alarm/alarm.component.css', '../alarm/consumption-spike-spread.component.css', './baseline-setup.component.css'],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe, MatProgressSpinnerModule, AisleLightsComponent],
+  imports: [DecimalPipe, MatProgressSpinnerModule, AisleLightsComponent, AlarmLimitsComponent],
 })
 export class BaselineSetupComponent {
   private readonly api = inject(BaselineSetupService);
@@ -71,6 +72,15 @@ export class BaselineSetupComponent {
   /** The Lights & Max Units panel shown inside the Automatic baseline (demo, 2026-12-02; the site
    *  page keeps its own button). */
   readonly showLights = signal(true);
+  /** Alarm limits after going live, shown inside the Automatic baseline (2026-12-02). */
+  readonly showLimits = signal(true);
+  /** Aisles left out of this baseline (all ticked by default); only ticked ones get a baseline
+   *  and are set active (2026-12-02). */
+  readonly excluded = signal<Set<string>>(new Set());
+  /** Customer users see the site (Site.is_visible); null until Calculate shows the current value. */
+  readonly visible = signal<boolean | null>(null);
+  /** Live date (YYYY-MM-DD; empty = keep the site's, else the start date). */
+  readonly liveDate = signal('');
 
   readonly days = computed(() => {
     const keys = new Set<string>();
@@ -95,7 +105,9 @@ export class BaselineSetupComponent {
     }).map(a => a.aisle_name));
 
   readonly siteTotal = computed(() =>
-    (this.plan()?.aisles ?? []).reduce((sum, a) => sum + (this.parsed(a.leg_id) ?? 0), 0));
+    (this.plan()?.aisles ?? []).filter(a => this.isIncluded(a)).reduce((sum, a) => sum + (this.parsed(a.leg_id) ?? 0), 0));
+  readonly includedCount = computed(() =>
+    (this.plan()?.aisles ?? []).filter(a => !this.excluded().has(a.leg_id)).length);
 
   /** Plan errors the edited cells resolve ("no usable sample day - give an override"). */
   readonly blockingErrors = computed(() => {
@@ -103,6 +115,7 @@ export class BaselineSetupComponent {
     if (!plan) return [];
     return plan.errors.filter(e => {
       const aisle = plan.aisles.find(a => e.includes(`(${a.leg_id})`));
+      if (aisle && this.excluded().has(aisle.leg_id)) return false;   // not in this baseline
       return !(aisle && /give an override/.test(e) && this.parsed(aisle.leg_id) !== null);
     });
   });
@@ -125,7 +138,7 @@ export class BaselineSetupComponent {
   readonly lightsChanged = computed(() => Object.keys(this.lightDrafts()).length);
   readonly canApply = computed(() => !!this.plan() && !this.blockingErrors().length && !this.invalidCells().length
     && !this.emailError() && !this.bufferError() && this.editingLights() === null && !this.busy()
-    && this.state() === 'ready');
+    && this.includedCount() > 0 && this.state() === 'ready');
 
   setSampleFrom(v: string) { this.sampleFrom.set(v); this.invalidate(); }
   setSampleTo(v: string) { this.sampleTo.set(v); this.invalidate(); }
@@ -158,6 +171,10 @@ export class BaselineSetupComponent {
         for (const a of res.plan.aisles) vals[a.leg_id] = a.baseline === null ? '' : String(a.baseline);
         this.values.set(vals);
         if (!this.effectiveFrom()) this.effectiveFrom.set(res.plan.effective_from.replace(/\//g, '-'));
+        this.excluded.set(new Set());
+        const siteNow = res.plan.site_settings?.current;
+        if (siteNow && this.visible() === null) this.visible.set(siteNow.is_visible);
+        if (siteNow?.live_date && !this.liveDate()) this.liveDate.set(siteNow.live_date.replace(/\//g, '-'));
         if (!this.bufferPct() && res.plan.light_buffer_percent) {
           this.bufferPct.set(String(res.plan.light_buffer_percent.current));
         }
@@ -229,6 +246,23 @@ export class BaselineSetupComponent {
     const max = this.maxUnits(a);
     const v = this.parsed(a.leg_id);
     return max !== null && v !== null && v > max;
+  }
+
+  isIncluded(a: BaselineAisle): boolean {
+    return !this.excluded().has(a.leg_id);
+  }
+
+  toggleInclude(a: BaselineAisle): void {
+    const next = new Set(this.excluded());
+    if (next.has(a.leg_id)) next.delete(a.leg_id); else next.add(a.leg_id);
+    this.excluded.set(next);
+    this.confirm.set(false);
+  }
+
+  /** Tick or untick every aisle. */
+  includeAll(on: boolean): void {
+    this.excluded.set(on ? new Set() : new Set((this.plan()?.aisles ?? []).map(a => a.leg_id)));
+    this.confirm.set(false);
   }
 
   /** Lights saved in the embedded Lights & Max Units panel: show them in the table without a new
@@ -341,15 +375,20 @@ export class BaselineSetupComponent {
       if (this.opStart() && this.opEnd()) { hours.start = this.opStart(); hours.end = this.opEnd(); }
       body.operation_hours = hours;
     }
-    const lights = this.lightDrafts();
+    const included = (leg: string) => !this.excluded().has(leg);
+    const lights = Object.fromEntries(Object.entries(this.lightDrafts()).filter(([leg]) => included(leg)));
     if (Object.keys(lights).length) body.lights = lights;
     const current = this.plan()?.light_buffer_percent?.current;
     if (this.bufferPct().trim() !== '' && !this.bufferError() && Number(this.bufferPct()) !== current) {
       body.light_buffer_percent = Number(this.bufferPct());
     }
     if (apply) {
-      const overrides = this.overrides();
+      if (this.excluded().size) body.legs = (this.plan()?.aisles ?? []).map(a => a.leg_id).filter(included);
+      const overrides = Object.fromEntries(Object.entries(this.overrides()).filter(([leg]) => included(leg)));
       if (Object.keys(overrides).length) body.overrides = overrides;
+      const current = this.plan()?.site_settings?.current;
+      if (this.visible() !== null && this.visible() !== current?.is_visible) body.site_visible = this.visible()!;
+      if (this.liveDate() && toApiDate(this.liveDate()) !== current?.live_date) body.live_date = toApiDate(this.liveDate());
       const manager: Record<string, string> = {};
       if (this.managerName().trim()) manager['name'] = this.managerName().trim();
       if (this.managerContact().trim()) manager['contact'] = this.managerContact().trim();

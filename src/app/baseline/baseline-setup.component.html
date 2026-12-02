@@ -35,6 +35,10 @@
             title="Lights of each aisle and the max units they allow">
       <i class="fa fa-lightbulb-o" aria-hidden="true"></i> {{ showLights() ? 'Hide' : 'Show' }} Lights &amp; Max Units
     </button>
+    <button type="button" class="link-btn" (click)="showLimits.set(!showLimits())" [attr.aria-expanded]="showLimits()"
+            title="High Consumption limits from the first days after going live">
+      <i class="fa fa-sliders" aria-hidden="true"></i> {{ showLimits() ? 'Hide' : 'Show' }} Alarm limits
+    </button>
     <p class="hint">
       Calculate only shows the baseline per aisle (average of the sample days) and changes nothing.
       Set baseline then saves it, sets the aisles active and the site live, saves the operation hours when given
@@ -43,6 +47,12 @@
     </p>
     @if (formError(); as f) { <p class="form-error" role="alert">{{ f }}</p> }
   </div>
+
+  @if (showLimits()) {
+    <div class="embedded-lights">
+      <app-alarm-limits [siteId]="siteId()" [siteName]="siteName()" (closed)="showLimits.set(false)"></app-alarm-limits>
+    </div>
+  }
 
   @if (showLights()) {
     <div class="embedded-lights">
@@ -93,6 +103,10 @@
           <table class="grid">
             <thead>
               <tr>
+                <th scope="col" class="include">
+                  <input type="checkbox" aria-label="Include every aisle" [checked]="includedCount() === p.aisles.length"
+                         (change)="includeAll($any($event.target).checked)">
+                </th>
                 <th scope="col">Aisle</th>
                 @for (d of days(); track d) { <th scope="col" class="num">{{ shortDay(d) }}</th> }
                 <th scope="col" class="num">Average</th>
@@ -104,9 +118,14 @@
             </thead>
             <tbody>
               @for (a of p.aisles; track a.leg_id) {
-                <tr [class.warn]="a.warnings.length">
+                <tr [class.warn]="a.warnings.length" [class.left-out]="!isIncluded(a)">
+                  <td class="include">
+                    <input type="checkbox" [checked]="isIncluded(a)" (change)="toggleInclude(a)"
+                           [attr.aria-label]="'Include ' + a.aisle_name + ' in this baseline'">
+                  </td>
                   <td data-label="Aisle">{{ a.aisle_name }}
-                    @if (!a.is_active) { <span class="badge">will be activated</span> }
+                    @if (!isIncluded(a)) { <span class="badge">left out</span> }
+                    @else if (!a.is_active) { <span class="badge">will be activated</span> }
                     @if (a.data_site_id && a.data_site_id !== p.site_id) {
                       <div class="note">data on site {{ a.data_site_id }} ({{ a.data_site_name }})</div>
                     }
@@ -144,7 +163,7 @@
                 </tr>
                 @if (editingLights() === a.leg_id) {
                   <tr class="lights-editor-row">
-                    <td [attr.colspan]="days().length + 6">
+                    <td [attr.colspan]="days().length + 7">
                       <div class="lights-editor" role="group" [attr.aria-label]="'Lights of ' + a.aisle_name">
                         @for (g of lightEdit(); track $index; let i = $index) {
                           <div class="light-group">
@@ -176,7 +195,7 @@
             </tbody>
             <tfoot>
               <tr>
-                <th scope="row" [attr.colspan]="days().length + 2">Site total</th>
+                <th scope="row" [attr.colspan]="days().length + 3">Site total ({{ includedCount() }} of {{ p.aisles.length }} aisles)</th>
                 <td class="num"><b>{{ siteTotal() | number:'1.2-2' }}</b> kWh/day</td>
                 <td></td>
                 <td></td>
@@ -190,6 +209,16 @@
         }
 
         <div class="toolbar manager">
+          <label class="check">
+            <input type="checkbox" [checked]="visible() === true" (change)="visible.set($any($event.target).checked); confirm.set(false)">
+            Visible to customer users
+          </label>
+          <label for="bs-live">Live date (saving counted from)</label>
+          <input id="bs-live" type="date" [value]="liveDate()" [max]="today"
+                 (change)="liveDate.set($any($event.target).value); confirm.set(false)">
+          <span class="muted">(empty = the baseline start date)</span>
+        </div>
+        <div class="toolbar manager">
           <span class="muted">Site manager (optional)</span>
           <input type="text" placeholder="Name" aria-label="Site manager name" [value]="managerName()" (input)="managerName.set($any($event.target).value)">
           <input type="text" placeholder="Contact" aria-label="Site manager contact" [value]="managerContact()" (input)="managerContact.set($any($event.target).value)">
@@ -202,10 +231,11 @@
             <button type="button" class="primary-btn" [disabled]="!canApply()" (click)="confirm.set(true)">Set baseline…</button>
           } @else {
             <span class="confirm-text">
-              Set baseline from {{ effectiveFrom() || p.effective_from }} for {{ p.aisles.length }} aisles of {{ p.site_name }}?
+              Set baseline from {{ effectiveFrom() || p.effective_from }} for {{ includedCount() }} of {{ p.aisles.length }} aisles of {{ p.site_name }}?
               Daily and hourly baseline and saving from that day to today are recalculated; aisles set active; site set live.
               @if (p.operation_hours?.new; as n) { Site operation hours set to {{ n.hours }} h. }
               @if (lightsChanged()) { Lights saved for {{ lightsChanged() }} aisle(s). }
+              Site {{ visible() ? 'visible' : 'not visible' }} to customer users; live from {{ liveDate() || effectiveFrom() || p.effective_from }}.
             </span>
             <button type="button" class="primary-btn" [disabled]="busy()" (click)="apply()">
               @if (busy()) { Setting… } @else { Yes, set baseline }

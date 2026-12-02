@@ -1,0 +1,100 @@
+<section class="alarm-panel" aria-labelledby="alarm-limits-title">
+  <header class="alarm-header">
+    <h2 id="alarm-limits-title"><i class="fa fa-sliders" aria-hidden="true"></i> Alarm limits after going live
+      @if (siteName()) { <span class="site">· {{ siteName() }}</span> }
+    </h2>
+    <div class="actions">
+      <button type="button" class="icon-btn" (click)="load()" aria-label="Reload alarm limits" title="Reload">
+        <i class="fa fa-refresh" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="icon-btn" (click)="closed.emit()" aria-label="Close alarm limits" title="Close">
+        <i class="fa fa-times" aria-hidden="true"></i>
+      </button>
+    </div>
+  </header>
+
+  <p class="hint">
+    Each aisle's average of its first days after its baseline date is its <b>normal</b> use (it saves, so it is
+    below the baseline). <b>High Consumption</b> = normal × the % below. <b>Bypassed</b> = the baseline.
+    Worked out automatically once those days are complete; a typed limit is kept.
+  </p>
+
+  @switch (state()) {
+    @case ('loading') {
+      <div class="state" role="status"><mat-spinner diameter="28"></mat-spinner> Loading alarm limits…</div>
+    }
+    @case ('error') {
+      <div class="state error" role="alert">Couldn't load the alarm limits: {{ error() }}
+        <button type="button" class="link-btn" (click)="load()">Try again</button>
+      </div>
+    }
+    @default {
+      @if (data(); as d) {
+        <div class="lights-bar">
+          <label for="limits-days">Days averaged after the baseline date</label>
+          <input id="limits-days" class="num" type="number" min="5" max="7" step="1"
+                 [value]="days()" (input)="days.set($any($event.target).value)">
+          <label for="limits-percent">High = normal ×</label>
+          <input id="limits-percent" class="num" type="number" min="100" max="1000" step="5"
+                 [value]="percent()" (input)="percent.set($any($event.target).value)">
+          <span>%</span>
+          <button type="button" class="btn-small" [disabled]="busy() || !settingsChanged()" (click)="saveSettings()">Save</button>
+          <button type="button" class="btn-small secondary" [disabled]="busy()" (click)="recalculate()"
+                  title="Work out every aisle now (typed limits stay)">Recalculate now</button>
+        </div>
+        <div class="lights-bar">
+          <span>Light buffer: <b>{{ d.settings.light_buffer_percent }} %</b>
+            ({{ d.settings.light_buffer_manual ? 'typed' : 'worked out from those days' }})</span>
+          @if (d.settings.light_buffer_manual) {
+            <button type="button" class="link-btn" [disabled]="busy()" (click)="bufferAuto()">Work it out automatically</button>
+          }
+        </div>
+        @if (message()) { <p class="ok" role="status">{{ message() }}</p> }
+        @if (saveError()) { <p class="err-line" role="alert">{{ saveError() }}</p> }
+
+        @if (d.aisles.length === 0) {
+          <div class="state empty">No aisles on this site.</div>
+        } @else {
+          <div class="table-scroll">
+            <table class="grid lights">
+              <thead>
+                <tr>
+                  <th scope="col">Aisle</th>
+                  <th scope="col">Days averaged</th>
+                  <th scope="col" class="n">Normal kWh/day</th>
+                  <th scope="col" class="n">High limit kWh/day</th>
+                  <th scope="col" class="n">Bypassed at kWh/day</th>
+                  <th scope="col">State</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of d.aisles; track row.aisle_id) {
+                  <tr [class.inactive]="!row.is_active">
+                    <td>{{ row.aisle_name }}<div class="muted mono">leg {{ row.leg_id }}</div></td>
+                    <td>{{ row.sample_from ? (row.sample_from + ' – ' + row.sample_to) : '–' }}</td>
+                    <td class="n">{{ row.normal_daily_kwh === null ? '–' : (row.normal_daily_kwh | number:'1.2-2') }}</td>
+                    <td class="n">
+                      <input class="num" type="number" min="0.01" step="0.01" [value]="typedValue(row)"
+                             [attr.aria-label]="'High Consumption limit of ' + row.aisle_name"
+                             (input)="setTyped(row, $any($event.target).value)">
+                      @if (canSaveLimit(row)) {
+                        <button type="button" class="btn-small" [disabled]="busy()" (click)="saveLimit(row)">Save</button>
+                      }
+                    </td>
+                    <td class="n">{{ row.bypass_units === null ? '–' : (row.bypass_units | number:'1.2-2') }}</td>
+                    <td>
+                      {{ row.state }}
+                      @if (row.limits_manual) {
+                        <button type="button" class="link-btn" [disabled]="busy()" (click)="backToAuto(row)">Back to automatic</button>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+    }
+  }
+</section>

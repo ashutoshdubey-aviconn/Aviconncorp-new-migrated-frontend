@@ -308,6 +308,50 @@ export interface SpreadHistory {
   spreads: AppliedSpread[];
 }
 
+// ---- /api/alarmLimits/ (Super_Admin only, 2026-12-02) ---------------------
+
+/** Alarm limits of an aisle, worked out from its first days after going live (or typed). */
+export interface AlarmLimitRow {
+  aisle_id: number;
+  leg_id: string | null;
+  aisle_name: string;
+  is_active: boolean;
+  baseline: number | null;
+  baseline_from: string | null;
+  sample_from: string | null;
+  sample_to: string | null;
+  normal_daily_kwh: number | null;
+  high_consumption_units: number | null;
+  /** Bypassed fires at the baseline. */
+  bypass_units: number | null;
+  limits_manual: boolean;
+  /** "worked out", "typed", "waiting until 08 Nov", "no baseline", "not worked out yet". */
+  state: string;
+}
+
+export interface AlarmLimitSettings {
+  limits_sample_days: number;
+  high_consumption_avg_percent: number;
+  light_buffer_percent: number;
+  light_buffer_manual: boolean;
+}
+
+export interface AlarmLimits {
+  status: number;
+  site_id: number;
+  site_name: string;
+  settings: AlarmLimitSettings;
+  aisles: AlarmLimitRow[];
+  msg?: string;
+}
+
+export type AlarmLimitChange =
+  | { settings: Partial<Pick<AlarmLimitSettings, 'limits_sample_days' | 'high_consumption_avg_percent'>> }
+  | { aisle_id: number; high_consumption_units: number }
+  | { aisle_id: number; auto: true }
+  | { light_buffer_auto: true }
+  | { recalculate: true };
+
 // ---- /api/aisleLights/ (Super_Admin only, 2026-12-02) ---------------------
 
 /** One group of identical lights on an aisle, e.g. 40 x 20 W. */
@@ -543,6 +587,17 @@ export class AlarmApiService {
   /** Save one alarm type's setting; returns the site's settings. Errors: HTTP 400 with {msg}. */
   saveAlarmSetting(siteId: number, change: AlarmSettingChange): Observable<AlarmSettings> {
     return this.http.post<AlarmSettings>(this.baseUrl + 'alarmSettings/', { site_id: siteId, ...change }, this.authOptions());
+  }
+
+  /** Alarm limits of a site's aisles after going live (Super_Admin). */
+  alarmLimits(siteId: number): Observable<AlarmLimits> {
+    const params = new HttpParams().set('site_id', String(siteId));
+    return this.http.get<AlarmLimits>(this.baseUrl + 'alarmLimits/', { ...this.authOptions(), params });
+  }
+
+  /** One change to the alarm limits; returns the site's limits. Errors: HTTP 400 with {msg}. */
+  changeAlarmLimits(siteId: number, change: AlarmLimitChange): Observable<AlarmLimits> {
+    return this.http.post<AlarmLimits>(this.baseUrl + 'alarmLimits/', { site_id: siteId, ...change }, this.authOptions());
   }
 
   /** Lights of every aisle of a site and the max units they allow (Super_Admin). */

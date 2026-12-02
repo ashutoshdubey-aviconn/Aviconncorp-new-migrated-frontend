@@ -64,6 +64,11 @@ export interface BaselinePlan {
   notes?: string[];
   /** Buffer % for other loads on top of the lights: the site's now, and the one sent (null = keep). */
   light_buffer_percent?: { current: number; new: number | null };
+  /** Site settings now and the ones sent (null = keep): customer visibility and live date (YYYY/MM/DD). */
+  site_settings?: {
+    current: { is_live: boolean; is_visible: boolean; live_date: string | null };
+    new: { is_visible: boolean | null; live_date: string | null };
+  };
   /** Block apply until resolved (override a value or change the start date). */
   errors: string[];
 }
@@ -93,6 +98,10 @@ export interface BaselineSetupRequest {
   lights?: Record<string, BaselineLightGroup[]>;
   /** Optional: buffer % for other loads on top of the lights (0-500). */
   light_buffer_percent?: number;
+  /** Optional: customer users see the site (Site.is_visible). */
+  site_visible?: boolean;
+  /** Optional: saving is counted from this day (YYYY/MM/DD); default kept, else the start date. */
+  live_date?: string;
   apply: boolean;
 }
 
