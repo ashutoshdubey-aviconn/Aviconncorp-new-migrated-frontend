@@ -8,11 +8,12 @@ import { AlarmApiService, AlarmLimitChange, AlarmLimitRow, AlarmLimits } from '.
 type LoadState = 'loading' | 'ready' | 'error';
 
 /**
- * Alarm limits after going live (Super_Admin, 2026-12-02): each aisle's average of its first
- * days after its baseline date (site setting, default 7) is its normal use; High Consumption =
- * normal x % (site setting, default 150); Bypassed stays at the baseline. Worked out by a daily
- * job; a limit can be typed per aisle (kept) or set back to automatic. The light buffer is worked
- * out from the same days unless typed. Backend: GET / POST alarmLimits/.
+ * Alarm limits after going live (Super_Admin, 2026-12-02; rule changed 2026-12-03): an aisle's
+ * normal use is its average of 7 days (site setting 5-7): the first days after a new baseline, or
+ * the last days with data for an older one (again every week). High Consumption = normal + gap %
+ * (site setting, default 50) of (baseline - normal), e.g. baseline 100, normal 30 -> 65; Bypassed
+ * stays at the baseline. A limit can be typed per aisle (kept) or set back to automatic. The light
+ * buffer is worked out from the same days unless typed. Backend: GET / POST alarmLimits/.
  */
 @Component({
   selector: 'app-alarm-limits',
@@ -59,7 +60,7 @@ export class AlarmLimitsComponent implements OnInit {
   private show(d: AlarmLimits): void {
     this.data.set(d);
     this.days.set(String(d.settings.limits_sample_days));
-    this.percent.set(String(d.settings.high_consumption_avg_percent));
+    this.percent.set(String(d.settings.high_consumption_gap_percent));
     this.typed.set({});
     this.state.set('ready');
   }
@@ -78,12 +79,12 @@ export class AlarmLimitsComponent implements OnInit {
 
   settingsChanged(): boolean {
     const s = this.data()?.settings;
-    return !!s && (Number(this.days()) !== s.limits_sample_days || Number(this.percent()) !== s.high_consumption_avg_percent);
+    return !!s && (Number(this.days()) !== s.limits_sample_days || Number(this.percent()) !== s.high_consumption_gap_percent);
   }
 
   saveSettings(): void {
     this.change({ settings: {
-      limits_sample_days: Number(this.days()), high_consumption_avg_percent: Number(this.percent()) } });
+      limits_sample_days: Number(this.days()), high_consumption_gap_percent: Number(this.percent()) } });
   }
 
   setTyped(row: AlarmLimitRow, value: string): void {

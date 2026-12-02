@@ -14,9 +14,10 @@
   </header>
 
   <p class="hint">
-    Each aisle's average of its first days after its baseline date is its <b>normal</b> use (it saves, so it is
-    below the baseline). <b>High Consumption</b> = normal × the % below. <b>Bypassed</b> = the baseline.
-    Worked out automatically once those days are complete; a typed limit is kept.
+    An aisle's <b>normal</b> use is its average of the days below: the first days after a new baseline, or the
+    last days with data for an older one (worked out again every week). <b>High Consumption</b> = normal + the %
+    below of the saving (baseline − normal); e.g. baseline 100, normal 30, 50 % → 65. <b>Bypassed</b> = the
+    baseline. An aisle without a normal yet uses baseline × 75 %. A typed limit is kept.
   </p>
 
   @switch (state()) {
@@ -31,13 +32,13 @@
     @default {
       @if (data(); as d) {
         <div class="lights-bar">
-          <label for="limits-days">Days averaged after the baseline date</label>
+          <label for="limits-days">Days averaged</label>
           <input id="limits-days" class="num" type="number" min="5" max="7" step="1"
                  [value]="days()" (input)="days.set($any($event.target).value)">
-          <label for="limits-percent">High = normal ×</label>
-          <input id="limits-percent" class="num" type="number" min="100" max="1000" step="5"
+          <label for="limits-percent">High = normal +</label>
+          <input id="limits-percent" class="num" type="number" min="0" max="100" step="5"
                  [value]="percent()" (input)="percent.set($any($event.target).value)">
-          <span>%</span>
+          <span>% of the saving</span>
           <button type="button" class="btn-small" [disabled]="busy() || !settingsChanged()" (click)="saveSettings()">Save</button>
           <button type="button" class="btn-small secondary" [disabled]="busy()" (click)="recalculate()"
                   title="Work out every aisle now (typed limits stay)">Recalculate now</button>
@@ -71,7 +72,8 @@
                 @for (row of d.aisles; track row.aisle_id) {
                   <tr [class.inactive]="!row.is_active">
                     <td>{{ row.aisle_name }}<div class="muted mono">leg {{ row.leg_id }}</div></td>
-                    <td>{{ row.sample_from ? (row.sample_from + ' – ' + row.sample_to) : '–' }}</td>
+                    <td>{{ row.normal_from ? (row.normal_from + ' – ' + row.normal_to) : '–' }}
+                      @if (row.normal_days) { <div class="muted">{{ row.normal_days === 'first' ? 'first days' : 'recent days' }}</div> }</td>
                     <td class="n">{{ row.normal_daily_kwh === null ? '–' : (row.normal_daily_kwh | number:'1.2-2') }}</td>
                     <td class="n">
                       <input class="num" type="number" min="0.01" step="0.01" [value]="typedValue(row)"

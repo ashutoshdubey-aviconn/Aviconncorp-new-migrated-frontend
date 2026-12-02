@@ -310,7 +310,8 @@ export interface SpreadHistory {
 
 // ---- /api/alarmLimits/ (Super_Admin only, 2026-12-02) ---------------------
 
-/** Alarm limits of an aisle, worked out from its first days after going live (or typed). */
+/** Alarm limits of an aisle: normal = 7-day average after going live; High = normal + gap % of
+ * (baseline - normal), or typed (rule of 2026-12-03). */
 export interface AlarmLimitRow {
   aisle_id: number;
   leg_id: string | null;
@@ -318,20 +319,24 @@ export interface AlarmLimitRow {
   is_active: boolean;
   baseline: number | null;
   baseline_from: string | null;
-  sample_from: string | null;
-  sample_to: string | null;
+  /** Days averaged for the stored normal. */
+  normal_from: string | null;
+  normal_to: string | null;
+  /** "first": first days after a new baseline; "recent": last days with data (older baselines). */
+  normal_days: 'first' | 'recent' | null;
   normal_daily_kwh: number | null;
   high_consumption_units: number | null;
   /** Bypassed fires at the baseline. */
   bypass_units: number | null;
   limits_manual: boolean;
-  /** "worked out", "typed", "waiting until 08 Nov", "no baseline", "not worked out yet". */
+  /** "worked out", "typed", "waiting until 08 Nov", "waiting for 7 days with data", "no baseline", "not worked out yet". */
   state: string;
 }
 
 export interface AlarmLimitSettings {
   limits_sample_days: number;
-  high_consumption_avg_percent: number;
+  /** High = normal + this % of (baseline - normal); default 50. */
+  high_consumption_gap_percent: number;
   light_buffer_percent: number;
   light_buffer_manual: boolean;
 }
@@ -346,7 +351,7 @@ export interface AlarmLimits {
 }
 
 export type AlarmLimitChange =
-  | { settings: Partial<Pick<AlarmLimitSettings, 'limits_sample_days' | 'high_consumption_avg_percent'>> }
+  | { settings: Partial<Pick<AlarmLimitSettings, 'limits_sample_days' | 'high_consumption_gap_percent'>> }
   | { aisle_id: number; high_consumption_units: number }
   | { aisle_id: number; auto: true }
   | { light_buffer_auto: true }

@@ -12,13 +12,13 @@ const URL = environment.alarmApiUrl + 'alarmLimits/';
 function payload(change: Partial<AlarmLimits> = {}): AlarmLimits {
   return {
     status: 200, site_id: 200, site_name: 'Highbay',
-    settings: { limits_sample_days: 7, high_consumption_avg_percent: 150, light_buffer_percent: 20, light_buffer_manual: true },
+    settings: { limits_sample_days: 7, high_consumption_gap_percent: 50, light_buffer_percent: 20, light_buffer_manual: true },
     aisles: [
       { aisle_id: 1259, leg_id: '1259', aisle_name: 'HB-LDB1', is_active: true, baseline: 204.92, baseline_from: '2026/11/01',
-        sample_from: '2026/11/01', sample_to: '2026/11/07', normal_daily_kwh: 100, high_consumption_units: 150,
+        normal_from: '2026/11/01', normal_to: '2026/11/07', normal_days: 'first', normal_daily_kwh: 100, high_consumption_units: 152.46,
         bypass_units: 204.92, limits_manual: false, state: 'worked out' },
       { aisle_id: 1260, leg_id: '1260', aisle_name: 'HB-LDB2&3', is_active: true, baseline: 69.62, baseline_from: '2026/11/01',
-        sample_from: '2026/11/01', sample_to: '2026/11/07', normal_daily_kwh: null, high_consumption_units: 40,
+        normal_from: null, normal_to: null, normal_days: 'recent', normal_daily_kwh: null, high_consumption_units: 40,
         bypass_units: 69.62, limits_manual: true, state: 'typed' },
     ],
     ...change,
@@ -53,6 +53,7 @@ describe('AlarmLimitsComponent', () => {
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('2026/11/01 – 2026/11/07');
     expect(text).toContain('204.92');
+    expect(text).toContain('first days');
     expect(text).toContain('worked out');
     expect(text).toContain('Back to automatic');
     expect(text).toContain('typed');
@@ -74,11 +75,11 @@ describe('AlarmLimitsComponent', () => {
     req.flush(payload());
 
     component.days.set('5');
-    component.percent.set('140');
+    component.percent.set('40');
     expect(component.settingsChanged()).toBeTrue();
     component.saveSettings();
     req = http.expectOne(r => r.method === 'POST');
-    expect(req.request.body).toEqual({ site_id: 200, settings: { limits_sample_days: 5, high_consumption_avg_percent: 140 } });
+    expect(req.request.body).toEqual({ site_id: 200, settings: { limits_sample_days: 5, high_consumption_gap_percent: 40 } });
     req.flush(payload());
   });
 

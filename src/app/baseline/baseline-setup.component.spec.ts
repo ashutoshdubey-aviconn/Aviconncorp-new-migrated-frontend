@@ -40,7 +40,7 @@ const LIGHTS: AisleLights = {
 
 const LIMITS = {
   status: 200, site_id: 198, site_name: 'Yusen',
-  settings: { limits_sample_days: 7, high_consumption_avg_percent: 150, light_buffer_percent: 20, light_buffer_manual: false },
+  settings: { limits_sample_days: 7, high_consumption_gap_percent: 50, light_buffer_percent: 20, light_buffer_manual: false },
   aisles: [],
 };
 
