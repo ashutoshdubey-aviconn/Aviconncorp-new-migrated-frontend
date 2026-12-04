@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { environment } from 'src/environments/environment';
 
-import { ConsumptionSpikeSpreadComponent } from './consumption-spike-spread.component';
+import { ConsumptionSpikeSpreadComponent, warningParts } from './consumption-spike-spread.component';
 import { ConsumptionSpikeSpreadResult } from './alarm-api.service';
 
 const api = environment.alarmApiUrl;
@@ -166,5 +166,16 @@ describe('ConsumptionSpikeSpreadComponent', () => {
       { status: 400, error: 'spike hour changed since the preview' }, { status: 400, statusText: 'Bad Request' });
     fixture.detectChanges();
     expect(el.textContent).toContain('Not spread: spike hour changed since the preview');
+  });
+});
+
+describe('warningParts', () => {
+  it('marks the after-spread value red and the normal value green', () => {
+    const share = warningParts('share 5.22 kWh is still more than 3 x the normal hour (0.44): probably more than a spike hour (meter jump?)');
+    expect(share.filter(p => p.kind).map(p => [p.text, p.kind])).toEqual([['5.22 kWh', 'after'], ['0.44', 'normal']]);
+    const day = warningParts("a spread day would be 125.3 kWh, the aisle's daily average is 11.0 kWh: manual spread required");
+    expect(day.filter(p => p.kind).map(p => [p.text, p.kind])).toEqual([['125.3 kWh', 'after'], ['11.0 kWh', 'normal']]);
+    expect(day.map(p => p.text).join('')).toBe("a spread day would be 125.3 kWh, the aisle's daily average is 11.0 kWh: manual spread required");
+    expect(warningParts('no daily average before the gap to compare with: manual spread required').every(p => !p.kind)).toBeTrue();
   });
 });

@@ -30,6 +30,9 @@
 .grid input[type="checkbox"] { accent-color: var(--alarm-accent); width: 16px; height: 16px; }
 .grid tr.warn td { background: rgba(255, 201, 77, 0.08); }
 .warning { color: var(--prio-medium); font-size: 12px; margin-top: 4px; }
+/* after-spread value red (too high), normal value green (the correct units) */
+.after-val { color: var(--prio-high); font-weight: 700; }
+.normal-val { color: var(--prio-low); font-weight: 700; }
 .grid.muted td { color: var(--alarm-muted); }
 .day { white-space: nowrap; font-variant-numeric: tabular-nums; }
 

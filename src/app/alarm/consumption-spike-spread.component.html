@@ -145,7 +145,8 @@
                   </td>
                   <td data-label="Aisle">{{ c.aisle_name }}
                     @if (c.manual_required || c.warnings.length) { <div class="tag manual">Manual spread required</div> }
-                    @for (w of c.warnings; track w) { <div class="warning"><i class="fa fa-exclamation-triangle" aria-hidden="true"></i> {{ w }}</div> }
+                    @for (w of c.warnings; track w) { <div class="warning"><i class="fa fa-exclamation-triangle" aria-hidden="true"></i>
+                      @for (part of warningParts(w); track $index) {<span [class.after-val]="part.kind === 'after'" [class.normal-val]="part.kind === 'normal'">{{ part.text }}</span>}</div> }
                   </td>
                   <td data-label="Spike hour">{{ shortDate(c.spike_at) }}</td>
                   <td data-label="kWh" class="num">{{ c.kwh | number:'1.2-2' }}</td>
@@ -155,8 +156,8 @@
                     }
                   </td>
                   <td data-label="Hours" class="num">{{ c.missing_hours + 1 }}</td>
-                  <td data-label="kWh / hour after" class="num">{{ c.share_kwh | number:'1.3-3' }}</td>
-                  <td data-label="Normal hour" class="num">{{ c.normal_hour_kwh | number:'1.3-3' }}</td>
+                  <td data-label="kWh / hour after" class="num" [class.after-val]="c.warnings.length">{{ c.share_kwh | number:'1.3-3' }}</td>
+                  <td data-label="Normal hour" class="num" [class.normal-val]="c.warnings.length">{{ c.normal_hour_kwh | number:'1.3-3' }}</td>
                   <td data-label="Day totals">
                     @for (d of c.days; track d.day) {
                       <div class="day">{{ shortDate(d.day) }}: {{ d.before | number:'1.2-2' }} → <b>{{ d.after | number:'1.2-2' }}</b></div>

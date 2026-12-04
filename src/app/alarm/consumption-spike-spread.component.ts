@@ -217,6 +217,26 @@ export class ConsumptionSpikeSpreadComponent implements OnInit {
 
   readonly hourOf = hourOf;
   readonly shortDate = shortDate;
+  readonly warningParts = warningParts;
+}
+
+export interface WarningPart { text: string; kind: 'after' | 'normal' | null; }
+
+/** Spike warning split into pieces so the after-spread value shows red and the normal value green:
+ * "share 5.22 kWh ... normal hour (0.44)" and "a spread day would be 125.3 kWh, ... daily average is 11.0 kWh". */
+export function warningParts(warning: string): WarningPart[] {
+  const parts: WarningPart[] = [];
+  const re = /(?<=share |would be )\d+(?:\.\d+)?(?: kWh)?|(?<=normal hour \(|daily average is )\d+(?:\.\d+)?(?: kWh)?/g;
+  let last = 0;
+  for (const m of (warning || '').matchAll(re)) {
+    const at = m.index ?? 0;
+    if (at > last) parts.push({ text: warning.slice(last, at), kind: null });
+    const before = warning.slice(0, at);
+    parts.push({ text: m[0], kind: /(share |would be )$/.test(before) ? 'after' : 'normal' });
+    last = at + m[0].length;
+  }
+  if (last < (warning || '').length) parts.push({ text: warning.slice(last), kind: null });
+  return parts;
 }
 
 /** "2026/11/16 09:00" -> "16 Nov 09:00" */
